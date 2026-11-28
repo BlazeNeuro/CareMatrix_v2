@@ -1,0 +1,2962 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MediLink API",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Health Check",
+        "description": "Verify PostGIS and Redis availability and report India data residency.",
+        "operationId": "health_check_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/oauth/.well-known/jwks.json": {
+      "get": {
+        "tags": [
+          "oauth"
+        ],
+        "summary": "Oauth Jwks",
+        "description": "Publish public RS256 JWK for verifying Client Credentials access tokens.",
+        "operationId": "oauth_jwks_oauth__well_known_jwks_json_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "items": {
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "type": "object",
+                  "title": "Response Oauth Jwks Oauth  Well Known Jwks Json Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/oauth/jwks.json": {
+      "get": {
+        "tags": [
+          "oauth"
+        ],
+        "summary": "Oauth Jwks",
+        "description": "Publish public RS256 JWK for verifying Client Credentials access tokens.",
+        "operationId": "oauth_jwks_oauth_jwks_json_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "items": {
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "type": "object",
+                  "title": "Response Oauth Jwks Oauth Jwks Json Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/oauth/.well-known/openid-configuration": {
+      "get": {
+        "tags": [
+          "oauth"
+        ],
+        "summary": "Oauth Metadata",
+        "description": "Return OAuth 2.0 / SMART on FHIR server metadata for external HIS integrations.",
+        "operationId": "oauth_metadata_oauth__well_known_openid_configuration_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Oauth Metadata Oauth  Well Known Openid Configuration Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/oauth/token": {
+      "post": {
+        "tags": [
+          "oauth"
+        ],
+        "summary": "Issue Client Credentials Token",
+        "description": "Issue a short-lived RS256 access token for external HIS/EMR Client Credentials.",
+        "operationId": "issue_client_credentials_token_oauth_token_post",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_issue_client_credentials_token_oauth_token_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthTokenResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hospitals": {
+      "get": {
+        "tags": [
+          "hospitals"
+        ],
+        "summary": "List Hospitals",
+        "description": "Return registered hospitals with WGS84 coordinates ordered by name.",
+        "operationId": "list_hospitals_api_v1_hospitals_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "verified_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Verified Only"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HospitalOut"
+                  },
+                  "title": "Response List Hospitals Api V1 Hospitals Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hospitals/nearby": {
+      "get": {
+        "tags": [
+          "hospitals"
+        ],
+        "summary": "List Nearby Hospitals",
+        "description": "Return hospitals within `radius_km` of `(lat, lon)` ordered by distance.",
+        "operationId": "list_nearby_hospitals_api_v1_hospitals_nearby_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 90.0,
+              "minimum": -90.0,
+              "title": "Lat"
+            }
+          },
+          {
+            "name": "lon",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 180.0,
+              "minimum": -180.0,
+              "title": "Lon"
+            }
+          },
+          {
+            "name": "radius_km",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 500.0,
+              "exclusiveMinimum": 0.0,
+              "default": 10.0,
+              "title": "Radius Km"
+            }
+          },
+          {
+            "name": "verified_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Verified Only"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HospitalNearbyOut"
+                  },
+                  "title": "Response List Nearby Hospitals Api V1 Hospitals Nearby Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/requests": {
+      "get": {
+        "tags": [
+          "requests"
+        ],
+        "summary": "List Requests Endpoint",
+        "description": "List requests with optional filters and PostGIS distance from `for_hospital_id`.",
+        "operationId": "list_requests_endpoint_api_v1_requests_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/RequestStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "urgency",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/RequestUrgency"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Urgency"
+            }
+          },
+          {
+            "name": "resource_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ResourceType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Resource Type"
+            }
+          },
+          {
+            "name": "hospital_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Hospital Id"
+            }
+          },
+          {
+            "name": "for_hospital_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "For Hospital Id"
+            }
+          },
+          {
+            "name": "exclude_hospital_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Exclude Hospital Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RequestSummaryOut"
+                  },
+                  "title": "Response List Requests Endpoint Api V1 Requests Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "requests"
+        ],
+        "summary": "Create Request Endpoint",
+        "description": "Raise an emergency resource request and broadcast to initial radius.",
+        "operationId": "create_request_endpoint_api_v1_requests_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRequestPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestCreatedOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/requests/{request_id}": {
+      "get": {
+        "tags": [
+          "requests"
+        ],
+        "summary": "Get Request Detail Endpoint",
+        "description": "Return a request along with coordinates, notified hospitals, responses, and audit trail.",
+        "operationId": "get_request_detail_endpoint_api_v1_requests__request_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/requests/{request_id}/respond": {
+      "post": {
+        "tags": [
+          "requests"
+        ],
+        "summary": "Respond Request Endpoint",
+        "description": "Accept or decline an open resource request with ETA.",
+        "operationId": "respond_request_endpoint_api_v1_requests__request_id__respond_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RespondRequestPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestResponseOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/requests/{request_id}/close": {
+      "post": {
+        "tags": [
+          "requests"
+        ],
+        "summary": "Close Request Endpoint",
+        "description": "Close an open or accepted request on behalf of the requesting hospital.",
+        "operationId": "close_request_endpoint_api_v1_requests__request_id__close_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseRequestPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patient/auth/login": {
+      "post": {
+        "tags": [
+          "patient"
+        ],
+        "summary": "Patient Otp Login",
+        "description": "Development phone OTP placeholder (disabled in production in favor of Keycloak PKCE).",
+        "operationId": "patient_otp_login_api_v1_patient_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatientOtpAuthPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientProfileOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patient/requests/{request_id}/responses": {
+      "get": {
+        "tags": [
+          "patient"
+        ],
+        "summary": "Get Patient Request Responses",
+        "description": "List hospitals that accepted a request with distance, ETA, and notes.",
+        "operationId": "get_patient_request_responses_api_v1_patient_requests__request_id__responses_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientRequestResponsesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patient/requests/{request_id}/choose": {
+      "post": {
+        "tags": [
+          "patient"
+        ],
+        "summary": "Choose Hospital For Request",
+        "description": "Record the patient's chosen accepting hospital and grant DPDP consent.",
+        "operationId": "choose_hospital_for_request_api_v1_patient_requests__request_id__choose_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChooseHospitalPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChooseHospitalResultOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patient/reports": {
+      "post": {
+        "tags": [
+          "patient"
+        ],
+        "summary": "Create Patient Report Metadata",
+        "description": "Register encrypted S3 (ap-south-1) HL7 FHIR report metadata under active DPDP consent.",
+        "operationId": "create_patient_report_metadata_api_v1_patient_reports_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePatientReportPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientReportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "patient"
+        ],
+        "summary": "List Patient Reports",
+        "description": "List read-only previous HL7 FHIR R4 reports for a patient.",
+        "operationId": "list_patient_reports_api_v1_patient_reports_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PatientReportOut"
+                  },
+                  "title": "Response List Patient Reports Api V1 Patient Reports Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patient/reports/{report_id}": {
+      "get": {
+        "tags": [
+          "patient"
+        ],
+        "summary": "Get Patient Report Detail",
+        "description": "Return read-only detail for a single patient medical report.",
+        "operationId": "get_patient_report_detail_api_v1_patient_reports__report_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Id"
+            }
+          },
+          {
+            "name": "patient_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientReportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patient/consents": {
+      "get": {
+        "tags": [
+          "patient"
+        ],
+        "summary": "List Patient Consents",
+        "description": "List hospitals granted or revoked consent to access the patient's data.",
+        "operationId": "list_patient_consents_api_v1_patient_consents_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PatientConsentOut"
+                  },
+                  "title": "Response List Patient Consents Api V1 Patient Consents Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "patient"
+        ],
+        "summary": "Revoke Patient Consent By Query",
+        "description": "Revoke consent via DELETE /patient/consents?consent_id=...&patient_id=...",
+        "operationId": "revoke_patient_consent_by_query_api_v1_patient_consents_delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "consent_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Consent Id"
+            }
+          },
+          {
+            "name": "patient_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientConsentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patient/consents/{consent_id}": {
+      "delete": {
+        "tags": [
+          "patient"
+        ],
+        "summary": "Revoke Patient Consent By Path",
+        "description": "Revoke consent via DELETE /patient/consents/{consent_id}?patient_id=...",
+        "operationId": "revoke_patient_consent_by_path_api_v1_patient_consents__consent_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "consent_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Consent Id"
+            }
+          },
+          {
+            "name": "patient_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientConsentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/developer/clients": {
+      "get": {
+        "tags": [
+          "developer"
+        ],
+        "summary": "List External Clients",
+        "description": "List external OAuth2 clients registered for the admin's hospital.",
+        "operationId": "list_external_clients_api_v1_developer_clients_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ClientSummaryOut"
+                  },
+                  "type": "array",
+                  "title": "Response List External Clients Api V1 Developer Clients Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "developer"
+        ],
+        "summary": "Register External Client",
+        "description": "Register an external HIS/EMR client for the admin's hospital and return secret once.",
+        "operationId": "register_external_client_api_v1_developer_clients_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterClientPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientSecretOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/developer/clients/{client_id}/rotate": {
+      "post": {
+        "tags": [
+          "developer"
+        ],
+        "summary": "Rotate Client Secret",
+        "description": "Rotate the client_secret for an active external OAuth2 client.",
+        "operationId": "rotate_client_secret_api_v1_developer_clients__client_id__rotate_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "client_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Client Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientSecretOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/developer/clients/{client_id}": {
+      "delete": {
+        "tags": [
+          "developer"
+        ],
+        "summary": "Revoke External Client",
+        "description": "Revoke an external OAuth2 client so it can no longer obtain access tokens.",
+        "operationId": "revoke_external_client_api_v1_developer_clients__client_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "client_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Client Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientSummaryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AuditEventOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "entity_type": {
+            "type": "string",
+            "title": "Entity Type"
+          },
+          "entity_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Entity Id"
+          },
+          "event_type": {
+            "type": "string",
+            "title": "Event Type"
+          },
+          "payload_json": {
+            "type": "object",
+            "title": "Payload Json"
+          },
+          "chain_tx_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chain Tx Hash"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "entity_type",
+          "entity_id",
+          "event_type",
+          "payload_json",
+          "chain_tx_hash",
+          "created_at"
+        ],
+        "title": "AuditEventOut",
+        "description": "Audit event projection for request lifecycle inspection."
+      },
+      "Body_issue_client_credentials_token_oauth_token_post": {
+        "properties": {
+          "grant_type": {
+            "type": "string",
+            "title": "Grant Type"
+          },
+          "client_id": {
+            "type": "string",
+            "title": "Client Id"
+          },
+          "client_secret": {
+            "type": "string",
+            "title": "Client Secret"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
+          }
+        },
+        "type": "object",
+        "required": [
+          "grant_type",
+          "client_id",
+          "client_secret"
+        ],
+        "title": "Body_issue_client_credentials_token_oauth_token_post"
+      },
+      "ChooseHospitalPayload": {
+        "properties": {
+          "patient_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Id"
+          },
+          "hospital_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Hospital Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "patient_id",
+          "hospital_id"
+        ],
+        "title": "ChooseHospitalPayload",
+        "description": "Payload for a patient to choose one accepting hospital."
+      },
+      "ChooseHospitalResultOut": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Id"
+          },
+          "patient_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Id"
+          },
+          "chosen_hospital_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Chosen Hospital Id"
+          },
+          "chosen_hospital_name": {
+            "type": "string",
+            "title": "Chosen Hospital Name"
+          },
+          "consent_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Consent Id"
+          },
+          "chosen_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Chosen At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "request_id",
+          "patient_id",
+          "chosen_hospital_id",
+          "chosen_hospital_name",
+          "consent_id",
+          "chosen_at"
+        ],
+        "title": "ChooseHospitalResultOut",
+        "description": "Result after patient selects an accepting hospital and grants DPDP consent."
+      },
+      "ClientSecretOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "hospital_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Hospital Id"
+          },
+          "app_name": {
+            "type": "string",
+            "title": "App Name"
+          },
+          "client_id": {
+            "type": "string",
+            "title": "Client Id"
+          },
+          "secret_prefix": {
+            "type": "string",
+            "title": "Secret Prefix"
+          },
+          "allowed_scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allowed Scopes"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "secret_version": {
+            "type": "integer",
+            "title": "Secret Version"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "rotated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rotated At"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "client_secret": {
+            "type": "string",
+            "title": "Client Secret"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "hospital_id",
+          "app_name",
+          "client_id",
+          "secret_prefix",
+          "allowed_scopes",
+          "is_active",
+          "secret_version",
+          "created_at",
+          "client_secret"
+        ],
+        "title": "ClientSecretOut",
+        "description": "One-time response including plaintext client_secret on register or rotate."
+      },
+      "ClientSummaryOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "hospital_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Hospital Id"
+          },
+          "app_name": {
+            "type": "string",
+            "title": "App Name"
+          },
+          "client_id": {
+            "type": "string",
+            "title": "Client Id"
+          },
+          "secret_prefix": {
+            "type": "string",
+            "title": "Secret Prefix"
+          },
+          "allowed_scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allowed Scopes"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "secret_version": {
+            "type": "integer",
+            "title": "Secret Version"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "rotated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rotated At"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "hospital_id",
+          "app_name",
+          "client_id",
+          "secret_prefix",
+          "allowed_scopes",
+          "is_active",
+          "secret_version",
+          "created_at"
+        ],
+        "title": "ClientSummaryOut",
+        "description": "External OAuth client metadata without secret material."
+      },
+      "CloseRequestPayload": {
+        "properties": {
+          "hospital_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Hospital Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "hospital_id"
+        ],
+        "title": "CloseRequestPayload",
+        "description": "Payload for the requesting hospital to close its request."
+      },
+      "ConsentStatus": {
+        "type": "string",
+        "enum": [
+          "granted",
+          "revoked",
+          "expired"
+        ],
+        "title": "ConsentStatus",
+        "description": "Lifecycle states of a patient's DPDP consent grant."
+      },
+      "CreatePatientReportPayload": {
+        "properties": {
+          "patient_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Id"
+          },
+          "hospital_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Hospital Id"
+          },
+          "fhir_resource_type": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Fhir Resource Type",
+            "default": "DiagnosticReport"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 2,
+            "title": "Title"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 2,
+            "title": "Summary"
+          },
+          "report_date": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Report Date"
+          },
+          "s3_bucket": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 3,
+            "title": "S3 Bucket",
+            "default": "medilink-reports-ap-south-1"
+          },
+          "s3_object_key": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 5,
+            "title": "S3 Object Key"
+          },
+          "s3_region": {
+            "type": "string",
+            "enum": [
+              "ap-south-1",
+              "ap-south-2"
+            ],
+            "title": "S3 Region",
+            "default": "ap-south-1"
+          },
+          "sha256_hash": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{64}$",
+            "title": "Sha256 Hash"
+          }
+        },
+        "type": "object",
+        "required": [
+          "patient_id",
+          "hospital_id",
+          "title",
+          "summary",
+          "report_date",
+          "s3_object_key",
+          "sha256_hash"
+        ],
+        "title": "CreatePatientReportPayload",
+        "description": "External HIS / hospital EMR payload registering encrypted S3 report metadata."
+      },
+      "CreateRequestPayload": {
+        "properties": {
+          "hospital_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Hospital Id"
+          },
+          "resource_type": {
+            "$ref": "#/components/schemas/ResourceType"
+          },
+          "resource_name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Resource Name"
+          },
+          "quantity": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Quantity"
+          },
+          "urgency": {
+            "$ref": "#/components/schemas/RequestUrgency",
+            "default": "medium"
+          },
+          "expires_in_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1440.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires In Minutes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "hospital_id",
+          "resource_type",
+          "resource_name",
+          "quantity"
+        ],
+        "title": "CreateRequestPayload",
+        "description": "Payload to raise an emergency resource request without patient identity."
+      },
+      "DependencyCheck": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down"
+            ],
+            "title": "Status"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "DependencyCheck",
+        "description": "Connectivity status for an infrastructure dependency."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded"
+            ],
+            "title": "Status"
+          },
+          "service": {
+            "type": "string",
+            "title": "Service"
+          },
+          "environment": {
+            "type": "string",
+            "title": "Environment"
+          },
+          "data_residency_region": {
+            "type": "string",
+            "title": "Data Residency Region"
+          },
+          "postgis": {
+            "$ref": "#/components/schemas/DependencyCheck"
+          },
+          "redis": {
+            "$ref": "#/components/schemas/DependencyCheck"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "service",
+          "environment",
+          "data_residency_region",
+          "postgis",
+          "redis"
+        ],
+        "title": "HealthResponse",
+        "description": "Service health response verifying PostGIS and Redis reachability."
+      },
+      "HospitalNearbyOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "registration_no": {
+            "type": "string",
+            "title": "Registration No"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified"
+          },
+          "contact": {
+            "type": "string",
+            "title": "Contact"
+          },
+          "latitude": {
+            "type": "number",
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "title": "Longitude"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "distance_km": {
+            "type": "number",
+            "title": "Distance Km"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "registration_no",
+          "address",
+          "verified",
+          "contact",
+          "latitude",
+          "longitude",
+          "created_at",
+          "distance_km"
+        ],
+        "title": "HospitalNearbyOut",
+        "description": "Hospital paired with geodesic distance in kilometers from query point."
+      },
+      "HospitalOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "registration_no": {
+            "type": "string",
+            "title": "Registration No"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified"
+          },
+          "contact": {
+            "type": "string",
+            "title": "Contact"
+          },
+          "latitude": {
+            "type": "number",
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "title": "Longitude"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "registration_no",
+          "address",
+          "verified",
+          "contact",
+          "latitude",
+          "longitude",
+          "created_at"
+        ],
+        "title": "HospitalOut",
+        "description": "Public hospital representation without sensitive user credentials."
+      },
+      "NotifiedHospitalOut": {
+        "properties": {
+          "hospital_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Hospital Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "latitude": {
+            "type": "number",
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "title": "Longitude"
+          },
+          "radius_km": {
+            "type": "number",
+            "title": "Radius Km"
+          },
+          "distance_km": {
+            "type": "number",
+            "title": "Distance Km"
+          },
+          "notified_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Notified At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hospital_id",
+          "name",
+          "latitude",
+          "longitude",
+          "radius_km",
+          "distance_km",
+          "notified_at"
+        ],
+        "title": "NotifiedHospitalOut",
+        "description": "Notified hospital coordinates and ring distance for map visualization."
+      },
+      "OAuthTokenResponse": {
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "title": "Access Token"
+          },
+          "token_type": {
+            "type": "string",
+            "title": "Token Type",
+            "default": "Bearer"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          }
+        },
+        "type": "object",
+        "required": [
+          "access_token",
+          "expires_in",
+          "scope"
+        ],
+        "title": "OAuthTokenResponse",
+        "description": "RFC 6749 OAuth 2.0 access token response."
+      },
+      "PatientAcceptedHospitalOut": {
+        "properties": {
+          "response_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Response Id"
+          },
+          "hospital_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Hospital Id"
+          },
+          "hospital_name": {
+            "type": "string",
+            "title": "Hospital Name"
+          },
+          "hospital_address": {
+            "type": "string",
+            "title": "Hospital Address"
+          },
+          "hospital_contact": {
+            "type": "string",
+            "title": "Hospital Contact"
+          },
+          "distance_km": {
+            "type": "number",
+            "title": "Distance Km"
+          },
+          "eta_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eta Minutes"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "responded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Responded At"
+          },
+          "is_chosen": {
+            "type": "boolean",
+            "title": "Is Chosen",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "response_id",
+          "hospital_id",
+          "hospital_name",
+          "hospital_address",
+          "hospital_contact",
+          "distance_km",
+          "eta_minutes",
+          "note",
+          "responded_at"
+        ],
+        "title": "PatientAcceptedHospitalOut",
+        "description": "Accepted hospital response enriched with PostGIS distance, ETA, and notes."
+      },
+      "PatientConsentOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "patient_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Id"
+          },
+          "hospital_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Hospital Id"
+          },
+          "hospital_name": {
+            "type": "string",
+            "title": "Hospital Name"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "purpose": {
+            "type": "string",
+            "title": "Purpose"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ConsentStatus"
+          },
+          "granted_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Granted At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "patient_id",
+          "hospital_id",
+          "hospital_name",
+          "request_id",
+          "purpose",
+          "scope",
+          "status",
+          "granted_at",
+          "expires_at"
+        ],
+        "title": "PatientConsentOut",
+        "description": "DPDP consent grant visible on the patient's consent management screen."
+      },
+      "PatientOtpAuthPayload": {
+        "properties": {
+          "phone": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 8,
+            "title": "Phone"
+          },
+          "otp": {
+            "type": "string",
+            "maxLength": 8,
+            "minLength": 4,
+            "title": "Otp"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "abha_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abha Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "phone",
+          "otp"
+        ],
+        "title": "PatientOtpAuthPayload",
+        "description": "Placeholder phone OTP sign-in/registration payload."
+      },
+      "PatientProfileOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "phone": {
+            "type": "string",
+            "title": "Phone"
+          },
+          "abha_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abha Id"
+          },
+          "keycloak_sub": {
+            "type": "string",
+            "title": "Keycloak Sub"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "phone",
+          "abha_id",
+          "keycloak_sub"
+        ],
+        "title": "PatientProfileOut",
+        "description": "Authenticated patient profile summary."
+      },
+      "PatientReportOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "patient_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Id"
+          },
+          "hospital_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Hospital Id"
+          },
+          "hospital_name": {
+            "type": "string",
+            "title": "Hospital Name"
+          },
+          "fhir_resource_type": {
+            "type": "string",
+            "title": "Fhir Resource Type"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "report_date": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Report Date"
+          },
+          "s3_region": {
+            "type": "string",
+            "title": "S3 Region"
+          },
+          "sha256_hash": {
+            "type": "string",
+            "title": "Sha256 Hash"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "patient_id",
+          "hospital_id",
+          "hospital_name",
+          "fhir_resource_type",
+          "title",
+          "summary",
+          "report_date",
+          "s3_region",
+          "sha256_hash"
+        ],
+        "title": "PatientReportOut",
+        "description": "Read-only HL7 FHIR R4 report metadata & clinical summary."
+      },
+      "PatientRequestResponsesOut": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Id"
+          },
+          "requesting_hospital_name": {
+            "type": "string",
+            "title": "Requesting Hospital Name"
+          },
+          "resource_type": {
+            "$ref": "#/components/schemas/ResourceType"
+          },
+          "resource_name": {
+            "type": "string",
+            "title": "Resource Name"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "urgency": {
+            "$ref": "#/components/schemas/RequestUrgency"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RequestStatus"
+          },
+          "current_radius_km": {
+            "type": "number",
+            "title": "Current Radius Km"
+          },
+          "chosen_hospital_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chosen Hospital Id"
+          },
+          "accepted_hospitals": {
+            "items": {
+              "$ref": "#/components/schemas/PatientAcceptedHospitalOut"
+            },
+            "type": "array",
+            "title": "Accepted Hospitals"
+          }
+        },
+        "type": "object",
+        "required": [
+          "request_id",
+          "requesting_hospital_name",
+          "resource_type",
+          "resource_name",
+          "quantity",
+          "urgency",
+          "status",
+          "current_radius_km",
+          "accepted_hospitals"
+        ],
+        "title": "PatientRequestResponsesOut",
+        "description": "Active request details and accepting hospitals visible to the patient."
+      },
+      "RegisterClientPayload": {
+        "properties": {
+          "app_name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 2,
+            "title": "App Name"
+          },
+          "allowed_scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Allowed Scopes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "app_name",
+          "allowed_scopes"
+        ],
+        "title": "RegisterClientPayload",
+        "description": "Hospital admin payload to register an external HIS/EMR OAuth2 client."
+      },
+      "RequestCreatedOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "hospital_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Hospital Id"
+          },
+          "resource_type": {
+            "$ref": "#/components/schemas/ResourceType"
+          },
+          "resource_name": {
+            "type": "string",
+            "title": "Resource Name"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "urgency": {
+            "$ref": "#/components/schemas/RequestUrgency"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RequestStatus"
+          },
+          "current_radius_km": {
+            "type": "number",
+            "title": "Current Radius Km"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "notified_hospital_count": {
+            "type": "integer",
+            "title": "Notified Hospital Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "hospital_id",
+          "resource_type",
+          "resource_name",
+          "quantity",
+          "urgency",
+          "status",
+          "current_radius_km",
+          "created_at",
+          "expires_at",
+          "notified_hospital_count"
+        ],
+        "title": "RequestCreatedOut",
+        "description": "Response returned when raising a new request, including initial alert count."
+      },
+      "RequestDetailOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "hospital_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Hospital Id"
+          },
+          "resource_type": {
+            "$ref": "#/components/schemas/ResourceType"
+          },
+          "resource_name": {
+            "type": "string",
+            "title": "Resource Name"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "urgency": {
+            "$ref": "#/components/schemas/RequestUrgency"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RequestStatus"
+          },
+          "current_radius_km": {
+            "type": "number",
+            "title": "Current Radius Km"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "hospital_name": {
+            "type": "string",
+            "title": "Hospital Name"
+          },
+          "hospital_latitude": {
+            "type": "number",
+            "title": "Hospital Latitude"
+          },
+          "hospital_longitude": {
+            "type": "number",
+            "title": "Hospital Longitude"
+          },
+          "notified_hospitals": {
+            "items": {
+              "$ref": "#/components/schemas/NotifiedHospitalOut"
+            },
+            "type": "array",
+            "title": "Notified Hospitals"
+          },
+          "responses": {
+            "items": {
+              "$ref": "#/components/schemas/RequestResponseOut"
+            },
+            "type": "array",
+            "title": "Responses"
+          },
+          "audit_events": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEventOut"
+            },
+            "type": "array",
+            "title": "Audit Events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "hospital_id",
+          "resource_type",
+          "resource_name",
+          "quantity",
+          "urgency",
+          "status",
+          "current_radius_km",
+          "created_at",
+          "expires_at",
+          "hospital_name",
+          "hospital_latitude",
+          "hospital_longitude",
+          "notified_hospitals",
+          "responses",
+          "audit_events"
+        ],
+        "title": "RequestDetailOut",
+        "description": "Request paired with coordinates, notified hospitals, responses, and audit trail."
+      },
+      "RequestOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "hospital_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Hospital Id"
+          },
+          "resource_type": {
+            "$ref": "#/components/schemas/ResourceType"
+          },
+          "resource_name": {
+            "type": "string",
+            "title": "Resource Name"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "urgency": {
+            "$ref": "#/components/schemas/RequestUrgency"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RequestStatus"
+          },
+          "current_radius_km": {
+            "type": "number",
+            "title": "Current Radius Km"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "hospital_id",
+          "resource_type",
+          "resource_name",
+          "quantity",
+          "urgency",
+          "status",
+          "current_radius_km",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "RequestOut",
+        "description": "Public request representation (contains zero patient identity)."
+      },
+      "RequestResponseOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Id"
+          },
+          "responding_hospital_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Responding Hospital Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ResponseStatus"
+          },
+          "eta_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eta Minutes"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "responded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Responded At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "request_id",
+          "responding_hospital_id",
+          "status",
+          "eta_minutes",
+          "note",
+          "responded_at"
+        ],
+        "title": "RequestResponseOut",
+        "description": "Persisted response from a nearby hospital."
+      },
+      "RequestStatus": {
+        "type": "string",
+        "enum": [
+          "open",
+          "accepted",
+          "closed",
+          "expired"
+        ],
+        "title": "RequestStatus",
+        "description": "Lifecycle states of an inter-hospital resource request."
+      },
+      "RequestSummaryOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "hospital_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Hospital Id"
+          },
+          "resource_type": {
+            "$ref": "#/components/schemas/ResourceType"
+          },
+          "resource_name": {
+            "type": "string",
+            "title": "Resource Name"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "urgency": {
+            "$ref": "#/components/schemas/RequestUrgency"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RequestStatus"
+          },
+          "current_radius_km": {
+            "type": "number",
+            "title": "Current Radius Km"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "hospital_name": {
+            "type": "string",
+            "title": "Hospital Name"
+          },
+          "distance_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance Km"
+          },
+          "response_count": {
+            "type": "integer",
+            "title": "Response Count",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "hospital_id",
+          "resource_type",
+          "resource_name",
+          "quantity",
+          "urgency",
+          "status",
+          "current_radius_km",
+          "created_at",
+          "expires_at",
+          "hospital_name"
+        ],
+        "title": "RequestSummaryOut",
+        "description": "List-view request projection enriched with requesting hospital name and distance."
+      },
+      "RequestUrgency": {
+        "type": "string",
+        "enum": [
+          "low",
+          "medium",
+          "critical"
+        ],
+        "title": "RequestUrgency",
+        "description": "Urgency tiers governing broadcast priority and radius expansion."
+      },
+      "ResourceType": {
+        "type": "string",
+        "enum": [
+          "medicine",
+          "bed",
+          "blood",
+          "equipment"
+        ],
+        "title": "ResourceType",
+        "description": "Supported medical resource categories for inter-hospital requests."
+      },
+      "RespondRequestPayload": {
+        "properties": {
+          "responding_hospital_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Responding Hospital Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ResponseStatus"
+          },
+          "eta_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1440.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eta Minutes"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "responding_hospital_id",
+          "status"
+        ],
+        "title": "RespondRequestPayload",
+        "description": "Hospital accept/decline payload for an open request."
+      },
+      "ResponseStatus": {
+        "type": "string",
+        "enum": [
+          "accepted",
+          "declined"
+        ],
+        "title": "ResponseStatus",
+        "description": "Decision recorded by a responding hospital for an open request."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

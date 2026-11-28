@@ -1,0 +1,199 @@
+"use client";
+
+import {
+  Hospital as HospitalIcon,
+  KeyRound,
+  Lock,
+  ShieldCheck,
+} from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+
+import { Alert, Skeleton } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input, Select } from "@/components/ui/input";
+import { startKeycloakPkceLogin } from "@/lib/auth/pkce";
+import { useHospitalSession } from "@/lib/hospital-session";
+
+export default function LoginPage() {
+  const router = useRouter();
+  const {
+    hospitals,
+    activeHospital,
+    loadingHospitals,
+    hospitalsError,
+    staffEmail,
+    signInPlaceholder,
+    reloadHospitals,
+  } = useHospitalSession();
+
+  const [email, setEmail] = useState(staffEmail ?? "duty.officer@medilink.in");
+  const [selectedHospitalId, setSelectedHospitalId] = useState("");
+  const [ssoError, setSsoError] = useState<string | null>(null);
+  const [startingSso, setStartingSso] = useState(false);
+  const resolvedHospitalId = selectedHospitalId || activeHospital?.id || "";
+
+  async function handleKeycloakSso() {
+    setSsoError(null);
+    setStartingSso(true);
+    try {
+      const authUrl = await startKeycloakPkceLogin();
+      window.location.assign(authUrl);
+    } catch (err) {
+      setSsoError(
+        err instanceof Error
+          ? err.message
+          : "Unable to initiate Keycloak PKCE sign-in."
+      );
+      setStartingSso(false);
+    }
+  }
+
+  function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!resolvedHospitalId) {
+      return;
+    }
+    signInPlaceholder(
+      email.trim() || "duty.officer@medilink.in",
+      resolvedHospitalId
+    );
+    router.push("/dashboard");
+  }
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4 py-12 dark:bg-zinc-950">
+      <Card className="w-full max-w-md">
+        <CardHeader className="space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-600 text-white">
+                <HospitalIcon className="h-5 w-5" />
+              </span>
+              <span className="text-lg font-bold tracking-tight">MediLink</span>
+            </div>
+            <Badge variant="outline">Keycloak OAuth2 + PKCE</Badge>
+          </div>
+          <CardTitle className="text-xl">Hospital Staff Sign In</CardTitle>
+          <CardDescription>
+            Authenticate with Keycloak (&quot;hospitals&quot; realm) using
+            OAuth 2.0 Authorization Code + PKCE, or select a verified node for
+            local testing.
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent className="space-y-4">
+          {ssoError && (
+            <Alert variant="destructive">
+              <span>{ssoError}</span>
+            </Alert>
+          )}
+
+          <Button
+            type="button"
+            size="lg"
+            className="w-full"
+            onClick={() => void handleKeycloakSso()}
+            disabled={startingSso}
+          >
+            <Lock className="h-4 w-4" />
+            {startingSso
+              ? "Redirecting to Keycloak..."
+              : "Sign in with Keycloak SSO (PKCE)"}
+          </Button>
+
+          <div className="relative flex items-center py-1">
+            <div className="flex-grow border-t border-border" />
+            <span className="mx-3 shrink-0 text-xs uppercase text-muted-foreground">
+              or local dev session
+            </span>
+            <div className="flex-grow border-t border-border" />
+          </div>
+
+          {hospitalsError && (
+            <Alert variant="destructive" className="justify-between">
+              <span>{hospitalsError}</span>
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={() => void reloadHospitals()}
+              >
+                Retry
+              </Button>
+            </Alert>
+          )}
+
+          {loadingHospitals ? (
+            <div className="space-y-3">
+              <Skeleton className="h-9 w-full" />
+              <Skeleton className="h-9 w-full" />
+              <Skeleton className="h-9 w-full" />
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="space-y-1.5">
+                <label htmlFor="staff-email" className="text-sm font-medium">
+                  Staff Email
+                </label>
+                <Input
+                  id="staff-email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="clinician@hospital.in"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="hospital-select" className="text-sm font-medium">
+                  Hospital Node
+                </label>
+                <Select
+                  id="hospital-select"
+                  value={resolvedHospitalId}
+                  onChange={(e) => setSelectedHospitalId(e.target.value)}
+                  required
+                >
+                  {hospitals.map((hospital) => (
+                    <option key={hospital.id} value={hospital.id}>
+                      {hospital.name} ({hospital.registration_no})
+                    </option>
+                  ))}
+                </Select>
+              </div>
+
+              <Button
+                type="submit"
+                size="lg"
+                variant="outline"
+                className="w-full"
+                disabled={hospitals.length === 0}
+              >
+                <KeyRound className="h-4 w-4" />
+                Continue Local Session
+              </Button>
+            </form>
+          )}
+
+          <div className="flex items-start gap-2 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+            <span>
+              Protected by multi-realm JWKS validation, SMART on FHIR scopes,
+              and DPDP Act 2023 India residency rules (ap-south-1).
+            </span>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
