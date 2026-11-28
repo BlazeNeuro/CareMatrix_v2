@@ -1,10 +1,16 @@
 import createClient from "openapi-fetch";
 
-import { getActiveAccessToken } from "@/lib/auth/pkce";
+import { getActiveAccessToken, setActiveAccessToken } from "@/lib/auth/pkce";
 import type { components, paths } from "./schema";
 
 export type Hospital = components["schemas"]["HospitalOut"];
 export type HospitalNearby = components["schemas"]["HospitalNearbyOut"];
+export type HospitalRegisterBody =
+  components["schemas"]["HospitalRegisterPayload"];
+export type HospitalDevLoginBody =
+  components["schemas"]["HospitalDevLoginPayload"];
+export type HospitalAuthResponse =
+  components["schemas"]["HospitalAuthResponse"];
 export type RequestSummary = components["schemas"]["RequestSummaryOut"];
 export type RequestCreated = components["schemas"]["RequestCreatedOut"];
 export type RequestDetail = components["schemas"]["RequestDetailOut"];
@@ -76,6 +82,15 @@ export function createMediLinkClient(
         request.headers.set("Authorization", `Bearer ${token}`);
         return request;
       },
+      onResponse({ response }) {
+        if (response.status === 401) {
+          setActiveAccessToken(null);
+          if (typeof window !== "undefined") {
+            window.dispatchEvent(new Event("medilink:unauthorized"));
+          }
+        }
+        return response;
+      },
     });
   }
   return client;
@@ -111,6 +126,54 @@ export async function fetchHospitals(
     throw new ApiError(
       response.status,
       extractErrorDetail(error, "Unable to fetch hospitals")
+    );
+  }
+  return data;
+}
+
+export async function fetchHospitalDirectory(): Promise<Hospital[]> {
+  const client = createMediLinkClient();
+  const { data, error, response } = await client.GET(
+    "/api/v1/hospitals/directory"
+  );
+  if (error || !data) {
+    throw new ApiError(
+      (response as Response).status,
+      extractErrorDetail(error, "Unable to load hospital directory")
+    );
+  }
+  return data;
+}
+
+export async function registerHospital(
+  body: HospitalRegisterBody
+): Promise<HospitalAuthResponse> {
+  const client = createMediLinkClient();
+  const { data, error, response } = await client.POST(
+    "/api/v1/hospitals/register",
+    { body }
+  );
+  if (error || !data) {
+    throw new ApiError(
+      (response as Response).status,
+      extractErrorDetail(error, "Failed to register hospital")
+    );
+  }
+  return data;
+}
+
+export async function devHospitalLogin(
+  body: HospitalDevLoginBody
+): Promise<HospitalAuthResponse> {
+  const client = createMediLinkClient();
+  const { data, error, response } = await client.POST(
+    "/api/v1/hospitals/auth/login",
+    { body }
+  );
+  if (error || !data) {
+    throw new ApiError(
+      (response as Response).status,
+      extractErrorDetail(error, "Failed to sign in")
     );
   }
   return data;

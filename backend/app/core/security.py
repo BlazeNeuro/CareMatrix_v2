@@ -8,6 +8,7 @@ import time
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from enum import Enum
+from pathlib import Path
 from threading import Lock
 from typing import Annotated, Any
 from uuid import UUID
@@ -106,6 +107,40 @@ class OAuthSigningKeyManager:
         self.public_jwk["use"] = "sig"
         self.public_jwk["alg"] = "RS256"
 
+    def _sign_hospital_jwt(
+        self,
+        *,
+        issuer: str,
+        audience: str,
+        sub: str,
+        hospital_id: UUID,
+        roles: list[str],
+        scopes: list[str],
+        ttl_seconds: int,
+        extra_claims: dict[str, Any] | None = None,
+    ) -> str:
+        """Sign a short-lived RS256 access token bound to a hospital node."""
+        now = datetime.now(UTC)
+        payload: dict[str, Any] = {
+            "sub": sub,
+            "iss": issuer,
+            "aud": audience,
+            "iat": int(now.timestamp()),
+            "exp": int((now + timedelta(seconds=ttl_seconds)).timestamp()),
+            "hospital_id": str(hospital_id),
+            "realm": "hospitals",
+            "realm_access": {"roles": roles},
+            "scope": " ".join(scopes),
+        }
+        if extra_claims:
+            payload.update(extra_claims)
+        return jwt.encode(
+            payload,
+            self._private_pem,
+            algorithm="RS256",
+            headers={"kid": self.kid},
+        )
+
     def issue_client_credentials_token(
         self,
         *,
@@ -117,41 +152,65 @@ class OAuthSigningKeyManager:
         ttl_seconds: int,
     ) -> str:
         """Sign a short-lived RS256 access token for an external HIS/EMR client."""
-        now = datetime.now(UTC)
-        payload = {
-            "sub": f"client:{client_id}",
-            "iss": issuer,
-            "aud": audience,
-            "iat": int(now.timestamp()),
-            "exp": int((now + timedelta(seconds=ttl_seconds)).timestamp()),
-            "azp": client_id,
-            "client_id": client_id,
-            "hospital_id": str(hospital_id),
-            "realm": "hospitals",
-            "realm_access": {"roles": [UserRole.EXTERNAL_HIS.value, UserRole.HOSPITAL_STAFF.value]},
-            "scope": " ".join(scopes),
-        }
-        return jwt.encode(
-            payload,
-            self._private_pem,
-            algorithm="RS256",
-            headers={"kid": self.kid},
+        return self._sign_hospital_jwt(
+            issuer=issuer,
+            audience=audience,
+            sub=f"client:{client_id}",
+            hospital_id=hospital_id,
+            roles=[UserRole.EXTERNAL_HIS.value, UserRole.HOSPITAL_STAFF.value],
+            scopes=scopes,
+            ttl_seconds=ttl_seconds,
+            extra_claims={"azp": client_id, "client_id": client_id},
+        )
+
+    def issue_hospital_staff_token(
+        self,
+        *,
+        issuer: str,
+        audience: str,
+        sub: str,
+        email: str,
+        hospital_id: UUID,
+        roles: list[str],
+        scopes: list[str],
+        ttl_seconds: int,
+    ) -> str:
+        """Sign a short-lived RS256 access token for registered hospital staff."""
+        return self._sign_hospital_jwt(
+            issuer=issuer,
+            audience=audience,
+            sub=sub,
+            hospital_id=hospital_id,
+            roles=roles,
+            scopes=scopes,
+            ttl_seconds=ttl_seconds,
+            extra_claims={"email": email, "preferred_username": email},
         )
 
 
+_DEV_OAUTH_KEY_PATH = Path(__file__).resolve().parents[2] / ".oauth-dev-key.pem"
 _signing_key_manager: OAuthSigningKeyManager | None = None
 _signing_key_lock = Lock()
 
 
 def get_oauth_signing_key_manager(settings: Settings | None = None) -> OAuthSigningKeyManager:
-    """Return singleton RS256 OAuth signing key manager."""
+    """Return singleton RS256 OAuth signing key manager (persisted in local dev)."""
     global _signing_key_manager
     resolved = settings or get_settings()
     with _signing_key_lock:
         if _signing_key_manager is None:
-            _signing_key_manager = OAuthSigningKeyManager(
-                private_pem=resolved.OAUTH_RSA_PRIVATE_KEY_PEM,
-            )
+            private_pem = resolved.OAUTH_RSA_PRIVATE_KEY_PEM
+            if not private_pem and resolved.APP_ENV == "development":
+                if _DEV_OAUTH_KEY_PATH.exists():
+                    private_pem = _DEV_OAUTH_KEY_PATH.read_text(encoding="utf-8")
+                    _signing_key_manager = OAuthSigningKeyManager(private_pem=private_pem)
+                else:
+                    mgr = OAuthSigningKeyManager()
+                    _DEV_OAUTH_KEY_PATH.write_bytes(mgr._private_pem)
+                    _DEV_OAUTH_KEY_PATH.chmod(0o600)
+                    _signing_key_manager = mgr
+            else:
+                _signing_key_manager = OAuthSigningKeyManager(private_pem=private_pem)
         return _signing_key_manager
 
 

@@ -104,6 +104,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hospitals/directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Public Hospital Directory
+         * @description Return verified hospitals for the local dev sign-in selector (disabled in production).
+         */
+        get: operations["list_public_hospital_directory_api_v1_hospitals_directory_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospitals/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register Hospital
+         * @description Register a new hospital node and initial admin account, returning an active session.
+         */
+        post: operations["register_hospital_api_v1_hospitals_register_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospitals/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dev Hospital Login
+         * @description Development hospital staff sign-in issuing a hospital-scoped RS256 Bearer token.
+         */
+        post: operations["dev_hospital_login_api_v1_hospitals_auth_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hospitals": {
         parameters: {
             query?: never;
@@ -345,7 +405,11 @@ export interface paths {
          */
         get: operations["list_patient_consents_api_v1_patient_consents_get"];
         put?: never;
-        post?: never;
+        /**
+         * Grant Patient Consent
+         * @description Grant explicit DPDP consent for a hospital with a specific purpose and expiry.
+         */
+        post: operations["grant_patient_consent_api_v1_patient_consents_post"];
         /**
          * Revoke Patient Consent By Query
          * @description Revoke consent via DELETE /patient/consents?consent_id=...&patient_id=...
@@ -440,10 +504,426 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fhir/{resource_type}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Fhir Resources
+         * @description Search FHIR R4 resources returning a validated Bundle with consent filtering + audit.
+         */
+        get: operations["search_fhir_resources_api_v1_fhir__resource_type__get"];
+        put?: never;
+        /**
+         * Create Fhir Resource
+         * @description Validate and create a FHIR R4 Patient/Observation/DiagnosticReport/DocumentReference.
+         */
+        post: operations["create_fhir_resource_api_v1_fhir__resource_type__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fhir/{resource_type}/{fhir_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Fhir Resource
+         * @description Read a single FHIR R4 resource enforcing DPDP consent and writing an access audit log.
+         */
+        get: operations["read_fhir_resource_api_v1_fhir__resource_type___fhir_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Encrypted Report
+         * @description Encrypt report bytes client-side-style (AES-256-GCM + KMS), upload to S3 ap-south-1.
+         */
+        post: operations["upload_encrypted_report_api_v1_reports_upload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/{report_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Decrypted Report
+         * @description Enforce DPDP consent, audit access, unwrap DEK via KMS, and decrypt report bytes.
+         */
+        get: operations["download_decrypted_report_api_v1_reports__report_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/{report_id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Verify Report Integrity
+         * @description Recompute SHA-256 of S3 encrypted file and compare against DB / on-chain hash.
+         */
+        get: operations["verify_report_integrity_api_v1_reports__report_id__verify_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/verify/request/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Verify Public Request Proof
+         * @description Public endpoint returning on-chain RequestLedger proof and tx hashes (no PII).
+         */
+        get: operations["verify_public_request_proof_api_v1_verify_request__request_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/verify/report/{report_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Verify Public Report Proof
+         * @description Public endpoint returning ReportRegistry SHA-256 anchor proof (zero PHI exposed).
+         */
+        get: operations["verify_public_report_proof_api_v1_verify_report__report_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/abdm/abha/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Abha Endpoint
+         * @description Verify an ABHA ID via configured ABDMAdapter and link to Patient record.
+         */
+        post: operations["verify_abha_endpoint_api_v1_abdm_abha_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/abdm/consent/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Initiate Abdm Consent
+         * @description Initiate an HIU consent artefact request through the ABDM Consent Manager.
+         */
+        post: operations["initiate_abdm_consent_api_v1_abdm_consent_request_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/abdm/consent/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Process Abdm Consent Decision
+         * @description Process ABDM Consent Manager patient approval or revocation notification.
+         */
+        post: operations["process_abdm_consent_decision_api_v1_abdm_consent_decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dpdp/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Patient Data
+         * @description Export all off-chain personal & health metadata owned by the patient (DPDP Sec 11).
+         */
+        get: operations["export_patient_data_api_v1_dpdp_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dpdp/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Data Correction
+         * @description Correct inaccurate off-chain patient identity records and sync FHIR Patient resource.
+         */
+        post: operations["request_data_correction_api_v1_dpdp_corrections_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dpdp/erasure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Data Erasure
+         * @description Erase off-chain S3/FHIR/PII records while preserving non-PII on-chain hashes.
+         */
+        post: operations["request_data_erasure_api_v1_dpdp_erasure_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dpdp/consents/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Dpdp Consent History
+         * @description Return full chronological DPDP consent & access log history for the patient.
+         */
+        get: operations["get_dpdp_consent_history_api_v1_dpdp_consents_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AbdmConsentDecisionOut
+         * @description Result after processing an ABDM Consent Manager grant/revoke decision.
+         */
+        AbdmConsentDecisionOut: {
+            /** Consent Request Id */
+            consent_request_id: string;
+            /** Decision */
+            decision: string;
+            /** Consent Id */
+            consent_id?: string | null;
+            /** Status */
+            status: string;
+        };
+        /**
+         * AbdmConsentDecisionPayload
+         * @description Patient or ABDM Consent Manager artefact approval/revocation decision.
+         */
+        AbdmConsentDecisionPayload: {
+            /** Consent Request Id */
+            consent_request_id: string;
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /**
+             * Hospital Id
+             * Format: uuid
+             */
+            hospital_id: string;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "GRANTED" | "DENIED" | "REVOKED";
+            /**
+             * Purpose
+             * @default CAREMGT
+             */
+            purpose: string;
+            /** Hi Types */
+            hi_types?: string[];
+            /**
+             * Expires In Hours
+             * @default 72
+             */
+            expires_in_hours: number;
+        };
+        /**
+         * AbdmConsentRequestOut
+         * @description ABDM Consent Manager artefact request status.
+         */
+        AbdmConsentRequestOut: {
+            /** Consent Request Id */
+            consent_request_id: string;
+            /** Status */
+            status: string;
+            /** Cm Id */
+            cm_id: string;
+            /** Abha Id */
+            abha_id: string;
+            /** Purpose */
+            purpose: string;
+            /** Hi Types */
+            hi_types: string[];
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Provider */
+            provider: string;
+        };
+        /**
+         * AbdmConsentRequestPayload
+         * @description Hospital request to initiate an ABDM Consent Manager artefact.
+         */
+        AbdmConsentRequestPayload: {
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /**
+             * Hospital Id
+             * Format: uuid
+             */
+            hospital_id: string;
+            /** Abha Id */
+            abha_id: string;
+            /**
+             * Purpose
+             * @default CAREMGT
+             */
+            purpose: string;
+            /** Hi Types */
+            hi_types?: string[];
+            /**
+             * Expires In Hours
+             * @default 72
+             */
+            expires_in_hours: number;
+        };
+        /**
+         * AccessAuditEntry
+         * @description Non-PHI record of hospital/patient access events on the patient's data.
+         */
+        AccessAuditEntry: {
+            /**
+             * Audit Event Id
+             * Format: uuid
+             */
+            audit_event_id: string;
+            /** Entity Type */
+            entity_type: string;
+            /** Event Type */
+            event_type: string;
+            /** Actor Sub */
+            actor_sub?: string | null;
+            /** Hospital Id */
+            hospital_id?: string | null;
+            /** Purpose */
+            purpose?: string | null;
+            /** Chain Tx Hash */
+            chain_tx_hash?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /**
          * AuditEventOut
          * @description Audit event projection for request lifecycle inspection.
@@ -473,6 +953,28 @@ export interface components {
              */
             created_at: string;
         };
+        /**
+         * AuditProofItem
+         * @description Non-PHI audit event entry and its anchored Besu transaction hash.
+         */
+        AuditProofItem: {
+            /**
+             * Audit Event Id
+             * Format: uuid
+             */
+            audit_event_id: string;
+            /** Event Type */
+            event_type: string;
+            /** Chain Tx Hash */
+            chain_tx_hash: string | null;
+            /** Chain Sync Status */
+            chain_sync_status: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** Body_issue_client_credentials_token_oauth_token_post */
         Body_issue_client_credentials_token_oauth_token_post: {
             /** Grant Type */
@@ -483,6 +985,38 @@ export interface components {
             client_secret: string;
             /** Scope */
             scope?: string | null;
+        };
+        /** Body_upload_encrypted_report_api_v1_reports_upload_post */
+        Body_upload_encrypted_report_api_v1_reports_upload_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /**
+             * Hospital Id
+             * Format: uuid
+             */
+            hospital_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Summary
+             * @default Encrypted diagnostic report attachment
+             */
+            summary: string;
+            /**
+             * Fhir Resource Type
+             * @default DocumentReference
+             */
+            fhir_resource_type: string;
+            /** Report Date */
+            report_date?: string | null;
         };
         /**
          * ChooseHospitalPayload
@@ -621,6 +1155,44 @@ export interface components {
             hospital_id: string;
         };
         /**
+         * ConsentHistoryEntry
+         * @description Consent grant/revocation history item for patient transparency.
+         */
+        ConsentHistoryEntry: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Hospital Id
+             * Format: uuid
+             */
+            hospital_id: string;
+            /** Hospital Name */
+            hospital_name: string;
+            /** Purpose */
+            purpose: string;
+            /** Scope */
+            scope: string;
+            /** Status */
+            status: string;
+            /**
+             * Granted At
+             * Format: date-time
+             */
+            granted_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Revoked At */
+            revoked_at?: string | null;
+            /** Chain Tx Hash */
+            chain_tx_hash?: string | null;
+        };
+        /**
          * ConsentStatus
          * @description Lifecycle states of a patient's DPDP consent grant.
          * @enum {string}
@@ -667,7 +1239,7 @@ export interface components {
              * @default ap-south-1
              * @enum {string}
              */
-            s3_region: "ap-south-1" | "ap-south-2";
+            s3_region: "ap-south-1" | "ap-south-2" | "ap-southeast-1";
             /** Sha256 Hash */
             sha256_hash: string;
         };
@@ -704,6 +1276,197 @@ export interface components {
             /** Detail */
             detail?: string | null;
         };
+        /**
+         * DpdpConsentHistoryOut
+         * @description Combined DPDP consent history and access log view.
+         */
+        DpdpConsentHistoryOut: {
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /** Consents */
+            consents: components["schemas"]["ConsentHistoryEntry"][];
+            /** Access Logs */
+            access_logs: components["schemas"]["AccessAuditEntry"][];
+        };
+        /**
+         * DpdpCorrectionOut
+         * @description Confirmation of applied DPDP data correction.
+         */
+        DpdpCorrectionOut: {
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string;
+            /** Abha Id */
+            abha_id: string | null;
+            /** Updated Fhir Patient Records */
+            updated_fhir_patient_records: number;
+            /**
+             * Audit Event Id
+             * Format: uuid
+             */
+            audit_event_id: string;
+        };
+        /**
+         * DpdpCorrectionPayload
+         * @description Patient request to correct inaccurate identity fields (DPDP Sec 12).
+         */
+        DpdpCorrectionPayload: {
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /** Name */
+            name?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /** Abha Id */
+            abha_id?: string | null;
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * DpdpErasureOut
+         * @description Summary of off-chain data erased while preserving non-PII on-chain hashes.
+         */
+        DpdpErasureOut: {
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /**
+             * Erased At
+             * Format: date-time
+             */
+            erased_at: string;
+            /** Deleted S3 Objects */
+            deleted_s3_objects: number;
+            /** Deleted Report Rows */
+            deleted_report_rows: number;
+            /** Deleted Fhir Resources */
+            deleted_fhir_resources: number;
+            /** Revoked Consents */
+            revoked_consents: number;
+            /**
+             * Chain Hashes Preserved
+             * @default true
+             */
+            chain_hashes_preserved: boolean;
+        };
+        /**
+         * DpdpErasurePayload
+         * @description Patient request for right to erasure (off-chain deleted, chain keeps hashes).
+         */
+        DpdpErasurePayload: {
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /**
+             * Reason
+             * @default patient_withdrawal_and_erasure
+             */
+            reason: string;
+        };
+        /**
+         * EncryptedReportOut
+         * @description Extended encrypted report metadata including S3 & KMS envelope details.
+         */
+        EncryptedReportOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /**
+             * Hospital Id
+             * Format: uuid
+             */
+            hospital_id: string;
+            /** Hospital Name */
+            hospital_name: string;
+            /** Fhir Resource Type */
+            fhir_resource_type: string;
+            /** Title */
+            title: string;
+            /** Summary */
+            summary: string;
+            /**
+             * Report Date
+             * Format: date-time
+             */
+            report_date: string;
+            /** S3 Region */
+            s3_region: string;
+            /** Sha256 Hash */
+            sha256_hash: string;
+            /** S3 Bucket */
+            s3_bucket: string;
+            /** S3 Object Key */
+            s3_object_key: string;
+            /** Encryption Alg */
+            encryption_alg: string;
+            /** Kms Key Id */
+            kms_key_id?: string | null;
+            /** Content Type */
+            content_type: string;
+            /** Original Filename */
+            original_filename?: string | null;
+            /** File Size Bytes */
+            file_size_bytes?: number | null;
+            /** Chain Tx Hash */
+            chain_tx_hash?: string | null;
+            /** Fhir Document Reference Id */
+            fhir_document_reference_id?: string | null;
+        };
+        /**
+         * GrantConsentPayload
+         * @description Explicit DPDP consent grant from a patient to a specific hospital.
+         */
+        GrantConsentPayload: {
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /**
+             * Hospital Id
+             * Format: uuid
+             */
+            hospital_id: string;
+            /** Purpose */
+            purpose: string;
+            /**
+             * Scope
+             * @default fhir:Patient,Observation,DiagnosticReport,DocumentReference
+             */
+            scope: string;
+            /** Expires At */
+            expires_at?: string | null;
+            /**
+             * Expires In Hours
+             * @default 72
+             */
+            expires_in_hours: number;
+            /** Request Id */
+            request_id?: string | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -727,6 +1490,37 @@ export interface components {
             data_residency_region: string;
             postgis: components["schemas"]["DependencyCheck"];
             redis: components["schemas"]["DependencyCheck"];
+        };
+        /**
+         * HospitalAuthResponse
+         * @description Authenticated hospital session returned after registration or dev login.
+         */
+        HospitalAuthResponse: {
+            hospital: components["schemas"]["HospitalOut"];
+            /** Access Token */
+            access_token: string;
+            /**
+             * Token Type
+             * @default Bearer
+             */
+            token_type: string;
+            /** Expires In */
+            expires_in: number;
+            /** Email */
+            email: string;
+        };
+        /**
+         * HospitalDevLoginPayload
+         * @description Local development hospital staff sign-in payload.
+         */
+        HospitalDevLoginPayload: {
+            /**
+             * Hospital Id
+             * Format: uuid
+             */
+            hospital_id: string;
+            /** Email */
+            email: string;
         };
         /**
          * HospitalNearbyOut
@@ -789,6 +1583,26 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /**
+         * HospitalRegisterPayload
+         * @description Payload to register a hospital node and its initial admin account.
+         */
+        HospitalRegisterPayload: {
+            /** Name */
+            name: string;
+            /** Registration No */
+            registration_no: string;
+            /** Address */
+            address: string;
+            /** Contact */
+            contact: string;
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /** Admin Email */
+            admin_email: string;
         };
         /**
          * NotifiedHospitalOut
@@ -1011,6 +1825,70 @@ export interface components {
             accepted_hospitals: components["schemas"]["PatientAcceptedHospitalOut"][];
         };
         /**
+         * PublicReportProofOut
+         * @description Publicly verifiable cryptographic proof for an encrypted medical report (no PHI).
+         */
+        PublicReportProofOut: {
+            /**
+             * Report Id
+             * Format: uuid
+             */
+            report_id: string;
+            /**
+             * Hospital Id
+             * Format: uuid
+             */
+            hospital_id: string;
+            /** S3 Region */
+            s3_region: string;
+            /** Sha256 Hash */
+            sha256_hash: string;
+            /** Owner Ref Hash */
+            owner_ref_hash: string;
+            /** Chain Tx Hash */
+            chain_tx_hash: string | null;
+            /** Chain Reachable */
+            chain_reachable: boolean;
+            /** Verified On Chain */
+            verified_on_chain: boolean;
+            /** Report Registry Address */
+            report_registry_address?: string | null;
+            /** On Chain Proof */
+            on_chain_proof?: Record<string, unknown> | null;
+            /** Audit Trail */
+            audit_trail: components["schemas"]["AuditProofItem"][];
+        };
+        /**
+         * PublicRequestProofOut
+         * @description Publicly verifiable on-chain proof for an emergency hospital request.
+         */
+        PublicRequestProofOut: {
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /**
+             * Origin Hospital Id
+             * Format: uuid
+             */
+            origin_hospital_id: string;
+            /** Status */
+            status: string;
+            /** Current Radius Km */
+            current_radius_km: number;
+            /** Chain Reachable */
+            chain_reachable: boolean;
+            /** Verified On Chain */
+            verified_on_chain: boolean;
+            /** Request Ledger Address */
+            request_ledger_address?: string | null;
+            /** On Chain Proof */
+            on_chain_proof?: Record<string, unknown> | null;
+            /** Audit Trail */
+            audit_trail: components["schemas"]["AuditProofItem"][];
+        };
+        /**
          * RegisterClientPayload
          * @description Hospital admin payload to register an external HIS/EMR OAuth2 client.
          */
@@ -1019,6 +1897,52 @@ export interface components {
             app_name: string;
             /** Allowed Scopes */
             allowed_scopes: string[];
+        };
+        /**
+         * ReportIntegrityOut
+         * @description Result of recomputing encrypted S3 report SHA-256 against DB/on-chain hash.
+         */
+        ReportIntegrityOut: {
+            /**
+             * Report Id
+             * Format: uuid
+             */
+            report_id: string;
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /**
+             * Hospital Id
+             * Format: uuid
+             */
+            hospital_id: string;
+            /** S3 Bucket */
+            s3_bucket: string;
+            /** S3 Object Key */
+            s3_object_key: string;
+            /** S3 Region */
+            s3_region: string;
+            /** Integrity Verified */
+            integrity_verified: boolean;
+            /** Stored Sha256 */
+            stored_sha256: string;
+            /** Recomputed Sha256 */
+            recomputed_sha256: string;
+            /** On Chain Sha256 */
+            on_chain_sha256?: string | null;
+            /** Chain Tx Hash */
+            chain_tx_hash?: string | null;
+            /** Gcm Tag Valid */
+            gcm_tag_valid: boolean;
+            /** Detail */
+            detail: string;
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
         };
         /**
          * RequestCreatedOut
@@ -1263,6 +2187,38 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /**
+         * VerifyAbhaOut
+         * @description Verified ABHA response linked optionally to a MediLink patient.
+         */
+        VerifyAbhaOut: {
+            /** Verified */
+            verified: boolean;
+            /** Abha Id */
+            abha_id: string;
+            /** Abha Address */
+            abha_address: string;
+            /** Kyc Status */
+            kyc_status: string;
+            /** Sandbox Txn Id */
+            sandbox_txn_id: string;
+            /** Provider */
+            provider: string;
+            /** Patient Id */
+            patient_id?: string | null;
+        };
+        /**
+         * VerifyAbhaPayload
+         * @description Payload to verify a patient's ABHA number or ABHA address via ABDM.
+         */
+        VerifyAbhaPayload: {
+            /** Abha Id */
+            abha_id: string;
+            /** Otp */
+            otp?: string | null;
+            /** Patient Id */
+            patient_id?: string | null;
+        };
     };
     responses: never;
     parameters: never;
@@ -1376,6 +2332,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OAuthTokenResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_public_hospital_directory_api_v1_hospitals_directory_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HospitalOut"][];
+                };
+            };
+        };
+    };
+    register_hospital_api_v1_hospitals_register_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HospitalRegisterPayload"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HospitalAuthResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dev_hospital_login_api_v1_hospitals_auth_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HospitalDevLoginPayload"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HospitalAuthResponse"];
                 };
             };
             /** @description Validation Error */
@@ -1852,6 +2894,39 @@ export interface operations {
             };
         };
     };
+    grant_patient_consent_api_v1_patient_consents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantConsentPayload"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientConsentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     revoke_patient_consent_by_query_api_v1_patient_consents_delete: {
         parameters: {
             query: {
@@ -2019,6 +3094,496 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClientSummaryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_fhir_resources_api_v1_fhir__resource_type__get: {
+        parameters: {
+            query?: {
+                patient?: string | null;
+                code?: string | null;
+                status?: string | null;
+                category?: string | null;
+                _count?: number;
+            };
+            header?: never;
+            path: {
+                resource_type: "Patient" | "Observation" | "DiagnosticReport" | "DocumentReference";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_fhir_resource_api_v1_fhir__resource_type__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource_type: "Patient" | "Observation" | "DiagnosticReport" | "DocumentReference";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, unknown>;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_fhir_resource_api_v1_fhir__resource_type___fhir_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource_type: "Patient" | "Observation" | "DiagnosticReport" | "DocumentReference";
+                fhir_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_encrypted_report_api_v1_reports_upload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_encrypted_report_api_v1_reports_upload_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EncryptedReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_decrypted_report_api_v1_reports__report_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_report_integrity_api_v1_reports__report_id__verify_get: {
+        parameters: {
+            query?: {
+                on_chain_sha256?: string | null;
+            };
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportIntegrityOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_public_request_proof_api_v1_verify_request__request_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicRequestProofOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_public_report_proof_api_v1_verify_report__report_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicReportProofOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_abha_endpoint_api_v1_abdm_abha_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyAbhaPayload"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerifyAbhaOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    initiate_abdm_consent_api_v1_abdm_consent_request_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AbdmConsentRequestPayload"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbdmConsentRequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    process_abdm_consent_decision_api_v1_abdm_consent_decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AbdmConsentDecisionPayload"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbdmConsentDecisionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_patient_data_api_v1_dpdp_export_get: {
+        parameters: {
+            query: {
+                patient_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, unknown>;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_data_correction_api_v1_dpdp_corrections_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DpdpCorrectionPayload"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DpdpCorrectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_data_erasure_api_v1_dpdp_erasure_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DpdpErasurePayload"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DpdpErasureOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_dpdp_consent_history_api_v1_dpdp_consents_history_get: {
+        parameters: {
+            query: {
+                patient_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DpdpConsentHistoryOut"];
                 };
             };
             /** @description Validation Error */

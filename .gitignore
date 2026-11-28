@@ -15,6 +15,7 @@ backend/venv/
 .env
 .env.*
 !.env.example
+.oauth-dev-key.pem
 
 # Node / Frontend
 node_modules/
@@ -43,8 +44,10 @@ contracts/typechain-types/
 *.log
 *.sqlite3
 *.db
+celerybeat-schedule*
 
 # IDE
 .vscode/
 .idea/
 .DS_Store
+.neon

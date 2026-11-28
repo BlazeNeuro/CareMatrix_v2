@@ -5,7 +5,9 @@ import {
   KeyRound,
   Lock,
   ShieldCheck,
+  UserPlus,
 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
@@ -20,6 +22,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/input";
+import { devHospitalLogin } from "@/lib/api/client";
 import { startKeycloakPkceLogin } from "@/lib/auth/pkce";
 import { useHospitalSession } from "@/lib/hospital-session";
 
@@ -31,7 +34,7 @@ export default function LoginPage() {
     loadingHospitals,
     hospitalsError,
     staffEmail,
-    signInPlaceholder,
+    signInWithToken,
     reloadHospitals,
   } = useHospitalSession();
 
@@ -39,6 +42,7 @@ export default function LoginPage() {
   const [selectedHospitalId, setSelectedHospitalId] = useState("");
   const [ssoError, setSsoError] = useState<string | null>(null);
   const [startingSso, setStartingSso] = useState(false);
+  const [submittingLocal, setSubmittingLocal] = useState(false);
   const resolvedHospitalId = selectedHospitalId || activeHospital?.id || "";
 
   async function handleKeycloakSso() {
@@ -57,16 +61,26 @@ export default function LoginPage() {
     }
   }
 
-  function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!resolvedHospitalId) {
       return;
     }
-    signInPlaceholder(
-      email.trim() || "duty.officer@medilink.in",
-      resolvedHospitalId
-    );
-    router.push("/dashboard");
+    setSsoError(null);
+    setSubmittingLocal(true);
+    try {
+      const auth = await devHospitalLogin({
+        hospital_id: resolvedHospitalId,
+        email: email.trim() || "duty.officer@medilink.in",
+      });
+      await signInWithToken(auth.access_token);
+      router.push("/dashboard");
+    } catch (err) {
+      setSsoError(
+        err instanceof Error ? err.message : "Unable to sign in locally."
+      );
+      setSubmittingLocal(false);
+    }
   }
 
   return (
@@ -177,13 +191,32 @@ export default function LoginPage() {
                 size="lg"
                 variant="outline"
                 className="w-full"
-                disabled={hospitals.length === 0}
+                disabled={hospitals.length === 0 || submittingLocal}
               >
                 <KeyRound className="h-4 w-4" />
-                Continue Local Session
+                {submittingLocal ? "Signing In..." : "Continue Local Session"}
               </Button>
             </form>
           )}
+
+          <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-900 dark:bg-emerald-950/30">
+            <div className="flex items-center justify-between gap-3">
+              <div className="text-xs">
+                <p className="font-semibold text-emerald-900 dark:text-emerald-200">
+                  New hospital?
+                </p>
+                <p className="text-emerald-800/80 dark:text-emerald-300/80">
+                  Register your hospital node first to raise emergency requests.
+                </p>
+              </div>
+              <Link href="/register">
+                <Button type="button" size="sm" variant="default">
+                  <UserPlus className="h-3.5 w-3.5" />
+                  Register
+                </Button>
+              </Link>
+            </div>
+          </div>
 
           <div className="flex items-start gap-2 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />

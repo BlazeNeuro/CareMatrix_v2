@@ -78,7 +78,7 @@ def test_neon_paid_singapore_object_storage_and_postgres_accepted() -> None:
         settings.effective_s3_endpoint_url
         == "https://br-prod-main.storage.c-1.ap-southeast-1.aws.neon.tech"
     )
-    assert settings.effective_s3_addressing_style == "virtual"
+    assert settings.effective_s3_addressing_style == "path"
 
 
 def test_neon_us_or_non_tls_storage_region_is_rejected() -> None:

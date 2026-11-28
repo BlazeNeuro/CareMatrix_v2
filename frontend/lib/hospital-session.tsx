@@ -10,7 +10,11 @@ import {
   type ReactNode,
 } from "react";
 
-import { fetchHospitals, type Hospital } from "@/lib/api/client";
+import {
+  fetchHospitalDirectory,
+  fetchHospitals,
+  type Hospital,
+} from "@/lib/api/client";
 import {
   getActiveAccessToken,
   parseJwtClaims,
@@ -56,7 +60,9 @@ export function HospitalSessionProvider({ children }: { children: ReactNode }) {
 
   const fetchAndApplyHospitals = useCallback(async () => {
     try {
-      const list = await fetchHospitals(true);
+      const list = getActiveAccessToken()
+        ? await fetchHospitals(true)
+        : await fetchHospitalDirectory();
       setHospitals(list);
       setHospitalsError(null);
 
@@ -101,19 +107,26 @@ export function HospitalSessionProvider({ children }: { children: ReactNode }) {
       if (typeof window !== "undefined") {
         const savedToken = getActiveAccessToken();
         if (savedToken) {
-          setAccessTokenState(savedToken);
           const claims = parseJwtClaims(savedToken);
-          if (claims?.realm_access?.roles) {
-            setAuthRoles(claims.realm_access.roles);
-          }
-          const claimEmail =
-            claims?.email ?? claims?.preferred_username ?? claims?.sub;
-          if (claimEmail) {
-            setStaffEmail(claimEmail);
+          const isExpired =
+            typeof claims?.exp === "number" && claims.exp * 1000 <= Date.now();
+          if (isExpired) {
+            setActiveAccessToken(null);
+            window.localStorage.removeItem(STORAGE_EMAIL_KEY);
+          } else {
+            setAccessTokenState(savedToken);
+            if (claims?.realm_access?.roles) {
+              setAuthRoles(claims.realm_access.roles);
+            }
+            const claimEmail =
+              claims?.email ?? claims?.preferred_username ?? claims?.sub;
+            if (claimEmail) {
+              setStaffEmail(claimEmail);
+            }
           }
         }
         const savedEmail = window.localStorage.getItem(STORAGE_EMAIL_KEY);
-        if (savedEmail && !savedToken) {
+        if (savedEmail && !getActiveAccessToken()) {
           setStaffEmail(savedEmail);
         }
         const savedSound = window.localStorage.getItem(STORAGE_SOUND_KEY);
@@ -177,6 +190,19 @@ export function HospitalSessionProvider({ children }: { children: ReactNode }) {
       window.localStorage.removeItem(STORAGE_EMAIL_KEY);
     }
   }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+    const handleUnauthorized = () => {
+      signOut();
+    };
+    window.addEventListener("medilink:unauthorized", handleUnauthorized);
+    return () => {
+      window.removeEventListener("medilink:unauthorized", handleUnauthorized);
+    };
+  }, [signOut]);
 
   const activeHospital = useMemo(
     () => hospitals.find((h) => h.id === activeHospitalId) ?? hospitals[0] ?? null,

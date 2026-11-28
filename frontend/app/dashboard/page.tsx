@@ -1,26 +1,29 @@
-"use client";
+"use client"
 
 import {
   ArrowRight,
   CheckCircle2,
   Clock,
   MapPin,
+  PlusCircle,
   Radio,
   RefreshCw,
   XCircle,
-} from "lucide-react";
-import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+} from "lucide-react"
+import Link from "next/link"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
-import { AppShell } from "@/components/app-shell";
-import { CriticalAlertBanner } from "@/components/critical-alert-banner";
+import { AppShell } from "@/components/app-shell"
+import { ChartAreaInteractive } from "@/components/chart-area-interactive"
+import { CriticalAlertBanner } from "@/components/critical-alert-banner"
 import {
   ResourceTypeBadge,
   StatusBadge,
   UrgencyBadge,
-} from "@/components/request-badges";
-import { Alert, Skeleton } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+} from "@/components/request-badges"
+import { SectionCards } from "@/components/section-cards"
+import { Alert, Skeleton } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
 import {
   Card,
   CardContent,
@@ -28,8 +31,17 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+} from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   fetchRequests,
   getWsBaseUrl,
@@ -37,41 +49,44 @@ import {
   type LiveAlertMessage,
   type RequestSummary,
   type ResponseStatus,
-} from "@/lib/api/client";
-import { playCriticalAlertSound } from "@/lib/critical-alert";
-import { useHospitalSession } from "@/lib/hospital-session";
+} from "@/lib/api/client"
+import { playCriticalAlertSound } from "@/lib/critical-alert"
+import { useHospitalSession } from "@/lib/hospital-session"
 
 interface FeedItem extends RequestSummary {
-  optimisticDecision?: ResponseStatus;
-  optimisticEta?: number | null;
-  submitting?: boolean;
-  responseError?: string | null;
+  optimisticDecision?: ResponseStatus
+  optimisticEta?: number | null
+  submitting?: boolean
+  responseError?: string | null
 }
 
 export default function DashboardPage() {
   const {
+    hospitals,
     activeHospital,
     accessToken,
+    staffEmail,
     loadingHospitals,
     soundEnabled,
     setSoundEnabled,
-  } = useHospitalSession();
+  } = useHospitalSession()
+  const hasSession = Boolean(accessToken || staffEmail)
 
-  const [items, setItems] = useState<FeedItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [items, setItems] = useState<FeedItem[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [wsStatus, setWsStatus] = useState<
     "connected" | "connecting" | "disconnected"
-  >("disconnected");
-  const [etaByRequest, setEtaByRequest] = useState<Record<string, string>>({});
-  const [noteByRequest, setNoteByRequest] = useState<Record<string, string>>({});
-  const [bannerMessage, setBannerMessage] = useState<string | null>(null);
-  const [bannerDismissed, setBannerDismissed] = useState(false);
+  >("disconnected")
+  const [etaByRequest, setEtaByRequest] = useState<Record<string, string>>({})
+  const [noteByRequest, setNoteByRequest] = useState<Record<string, string>>({})
+  const [bannerMessage, setBannerMessage] = useState<string | null>(null)
+  const [bannerDismissed, setBannerDismissed] = useState(false)
 
-  const soundEnabledRef = useRef(soundEnabled);
+  const soundEnabledRef = useRef(soundEnabled)
   useEffect(() => {
-    soundEnabledRef.current = soundEnabled;
-  }, [soundEnabled]);
+    soundEnabledRef.current = soundEnabled
+  }, [soundEnabled])
 
   const fetchFeedData = useCallback(async (hospitalId: string) => {
     try {
@@ -80,92 +95,92 @@ export default function DashboardPage() {
         for_hospital_id: hospitalId,
         exclude_hospital_id: hospitalId,
         limit: 50,
-      });
-      setError(null);
+      })
+      setError(null)
       setItems((prev) => {
-        const prevMap = new Map(prev.map((p) => [p.id, p]));
+        const prevMap = new Map(prev.map((p) => [p.id, p]))
         return openRequests.map((req) => {
-          const existing = prevMap.get(req.id);
+          const existing = prevMap.get(req.id)
           return existing?.optimisticDecision
             ? {
                 ...req,
                 optimisticDecision: existing.optimisticDecision,
                 optimisticEta: existing.optimisticEta,
               }
-            : req;
-        });
-      });
+            : req
+        })
+      })
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to load incoming requests"
-      );
+      )
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  }, []);
+  }, [])
 
   const handleRefresh = useCallback(async () => {
     if (!activeHospital) {
-      return;
+      return
     }
-    setLoading(true);
-    await fetchFeedData(activeHospital.id);
-  }, [activeHospital, fetchFeedData]);
+    setLoading(true)
+    await fetchFeedData(activeHospital.id)
+  }, [activeHospital, fetchFeedData])
 
   useEffect(() => {
-    if (!activeHospital) {
-      return;
+    if (!activeHospital || !hasSession) {
+      return
     }
-    let active = true;
+    let active = true
     async function loadInitial() {
       if (active && activeHospital) {
-        await fetchFeedData(activeHospital.id);
+        await fetchFeedData(activeHospital.id)
       }
     }
-    void loadInitial();
+    void loadInitial()
     return () => {
-      active = false;
-    };
-  }, [activeHospital, fetchFeedData]);
+      active = false
+    }
+  }, [activeHospital, hasSession, fetchFeedData])
 
   // WebSocket live feed subscription per active hospital
   useEffect(() => {
-    if (!activeHospital) {
-      return;
+    if (!activeHospital || !accessToken) {
+      return
     }
-    const hospitalId = activeHospital.id;
+    const hospitalId = activeHospital.id
 
-    let closedByUser = false;
-    let ws: WebSocket | null = null;
-    let heartbeatTimer: number | null = null;
-    let reconnectTimer: number | null = null;
+    let closedByUser = false
+    let ws: WebSocket | null = null
+    let heartbeatTimer: number | null = null
+    let reconnectTimer: number | null = null
 
     function connect() {
       if (closedByUser) {
-        return;
+        return
       }
-      setWsStatus("connecting");
+      setWsStatus("connecting")
       const tokenQuery = accessToken
         ? `?token=${encodeURIComponent(accessToken)}`
-        : "";
-      const url = `${getWsBaseUrl()}/ws/hospitals/${hospitalId}${tokenQuery}`;
-      ws = new WebSocket(url);
+        : ""
+      const url = `${getWsBaseUrl()}/ws/hospitals/${hospitalId}${tokenQuery}`
+      ws = new WebSocket(url)
 
       ws.onopen = () => {
-        setWsStatus("connected");
+        setWsStatus("connected")
         heartbeatTimer = window.setInterval(() => {
           if (ws?.readyState === WebSocket.OPEN) {
-            ws.send("ping");
+            ws.send("ping")
           }
-        }, 25000);
-      };
+        }, 25000)
+      }
 
       ws.onmessage = (event) => {
         if (event.data === "pong") {
-          return;
+          return
         }
         try {
-          const alert = JSON.parse(String(event.data)) as LiveAlertMessage;
+          const alert = JSON.parse(String(event.data)) as LiveAlertMessage
           if (alert.event_type === "request_alert") {
             setItems((prev) => {
               const incomingItem: FeedItem = {
@@ -182,76 +197,76 @@ export default function DashboardPage() {
                 expires_at: alert.timestamp,
                 distance_km: alert.extra?.distance_km ?? null,
                 response_count: 0,
-              };
+              }
               const withoutDup = prev.filter(
                 (item) => item.id !== alert.request_id
-              );
-              return [incomingItem, ...withoutDup];
-            });
+              )
+              return [incomingItem, ...withoutDup]
+            })
 
             if (alert.urgency === "critical") {
-              setBannerDismissed(false);
-              setBannerMessage(alert.message);
+              setBannerDismissed(false)
+              setBannerMessage(alert.message)
               if (soundEnabledRef.current) {
-                void playCriticalAlertSound();
+                void playCriticalAlertSound()
               }
             }
           } else if (
             alert.event_type === "request_accepted" ||
             alert.event_type === "request_expired"
           ) {
-            void fetchFeedData(hospitalId);
+            void fetchFeedData(hospitalId)
           }
         } catch {
           // Ignore malformed non-JSON frames
         }
-      };
+      }
 
       ws.onclose = () => {
-        setWsStatus("disconnected");
+        setWsStatus("disconnected")
         if (heartbeatTimer !== null) {
-          window.clearInterval(heartbeatTimer);
-          heartbeatTimer = null;
+          window.clearInterval(heartbeatTimer)
+          heartbeatTimer = null
         }
         if (!closedByUser) {
-          reconnectTimer = window.setTimeout(connect, 4000);
+          reconnectTimer = window.setTimeout(connect, 4000)
         }
-      };
+      }
 
       ws.onerror = () => {
-        setWsStatus("disconnected");
-      };
+        setWsStatus("disconnected")
+      }
     }
 
-    connect();
+    connect()
 
     return () => {
-      closedByUser = true;
+      closedByUser = true
       if (heartbeatTimer !== null) {
-        window.clearInterval(heartbeatTimer);
+        window.clearInterval(heartbeatTimer)
       }
       if (reconnectTimer !== null) {
-        window.clearTimeout(reconnectTimer);
+        window.clearTimeout(reconnectTimer)
       }
       if (ws) {
-        ws.close();
+        ws.close()
       }
-    };
-  }, [activeHospital, accessToken, fetchFeedData]);
+    }
+  }, [activeHospital, accessToken, fetchFeedData])
 
   async function handleRespond(requestId: string, status: ResponseStatus) {
     if (!activeHospital) {
-      return;
+      return
     }
 
-    const parsedEta = Number.parseInt(etaByRequest[requestId] ?? "20", 10);
+    const parsedEta = Number.parseInt(etaByRequest[requestId] ?? "20", 10)
     const etaMinutes =
       status === "accepted"
         ? Number.isNaN(parsedEta)
           ? 20
           : Math.max(0, parsedEta)
-        : null;
-    const note = noteByRequest[requestId]?.trim() || undefined;
+        : null
+    const note = noteByRequest[requestId]?.trim() || undefined
 
     // Optimistic UI update
     setItems((prev) =>
@@ -267,7 +282,7 @@ export default function DashboardPage() {
             }
           : item
       )
-    );
+    )
 
     try {
       await respondToRequest(requestId, {
@@ -275,17 +290,16 @@ export default function DashboardPage() {
         status,
         eta_minutes: etaMinutes,
         note,
-      });
+      })
 
       setItems((prev) =>
         prev.map((item) =>
           item.id === requestId ? { ...item, submitting: false } : item
         )
-      );
+      )
     } catch (err) {
-      // Roll back optimistic state on conflict or network error
       const detail =
-        err instanceof Error ? err.message : "Unable to submit response";
+        err instanceof Error ? err.message : "Unable to submit response"
       setItems((prev) =>
         prev.map((item) =>
           item.id === requestId
@@ -299,7 +313,7 @@ export default function DashboardPage() {
               }
             : item
         )
-      );
+      )
     }
   }
 
@@ -312,20 +326,30 @@ export default function DashboardPage() {
           !i.optimisticDecision
       ).length,
     [items]
-  );
+  )
+
+  const nearestDistanceKm = useMemo(() => {
+    const distances = items
+      .map((i) => i.distance_km)
+      .filter((d): d is number => typeof d === "number")
+    if (distances.length === 0) {
+      return null
+    }
+    return Math.min(...distances)
+  }, [items])
 
   return (
     <AppShell wsStatus={wsStatus}>
       <div className="space-y-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">
+            <h2 className="text-2xl font-bold tracking-tight">
               Incoming Emergency Feed
-            </h1>
+            </h2>
             <p className="text-sm text-muted-foreground">
               {activeHospital
                 ? `Receiving alerts for ${activeHospital.name}`
-                : "Select an active hospital to monitor incoming alerts."}
+                : "Register or select an active hospital to monitor incoming alerts."}
             </p>
           </div>
 
@@ -334,18 +358,31 @@ export default function DashboardPage() {
               type="button"
               variant="outline"
               onClick={() => void handleRefresh()}
-              disabled={loading || !activeHospital}
+              disabled={loading || !activeHospital || !hasSession}
             >
               <RefreshCw
-                className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
+                className={`size-4 ${loading && hasSession ? "animate-spin" : ""}`}
               />
               Refresh
             </Button>
-            <Link href="/requests/new">
-              <Button type="button">Raise Request</Button>
-            </Link>
+            <Button
+              type="button"
+              nativeButton={false}
+              render={<Link href="/requests/new" />}
+            >
+              <PlusCircle className="size-4" />
+              Raise Request
+            </Button>
           </div>
         </div>
+
+        <SectionCards
+          incomingCount={items.length}
+          criticalCount={criticalOpenCount}
+          nearestKm={nearestDistanceKm}
+          hospitalCount={hospitals.length}
+          wsStatus={wsStatus}
+        />
 
         {!bannerDismissed && (criticalOpenCount > 0 || bannerMessage) && (
           <CriticalAlertBanner
@@ -354,10 +391,39 @@ export default function DashboardPage() {
             soundEnabled={soundEnabled}
             onToggleSound={() => setSoundEnabled(!soundEnabled)}
             onDismiss={() => {
-              setBannerDismissed(true);
-              setBannerMessage(null);
+              setBannerDismissed(true)
+              setBannerMessage(null)
             }}
           />
+        )}
+
+        {!hasSession && !loadingHospitals && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Welcome to MediLink</CardTitle>
+              <CardDescription>
+                Register your hospital first (or sign in to an existing node) to
+                view incoming emergency alerts and raise resource requests.
+              </CardDescription>
+            </CardHeader>
+            <CardFooter className="gap-3">
+              <Button
+                type="button"
+                nativeButton={false}
+                render={<Link href="/register" />}
+              >
+                Register Hospital
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                nativeButton={false}
+                render={<Link href="/login" />}
+              >
+                Sign In
+              </Button>
+            </CardFooter>
+          </Card>
         )}
 
         {error && (
@@ -374,190 +440,286 @@ export default function DashboardPage() {
           </Alert>
         )}
 
-        {loadingHospitals || loading ? (
-          <div className="grid gap-4 md:grid-cols-2">
-            {[1, 2, 3, 4].map((idx) => (
-              <Card key={idx}>
-                <CardHeader>
-                  <Skeleton className="h-5 w-48" />
-                  <Skeleton className="h-4 w-32" />
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  <Skeleton className="h-4 w-full" />
-                  <Skeleton className="h-9 w-full" />
+        <Tabs defaultValue="feed" className="space-y-4">
+          <TabsList>
+            <TabsTrigger value="feed">
+              Live Action Feed ({items.length})
+            </TabsTrigger>
+            <TabsTrigger value="table">Structured Table</TabsTrigger>
+            <TabsTrigger value="analytics">Demand Chart</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="feed" className="space-y-4">
+            {hasSession && (loadingHospitals || loading) ? (
+              <div className="grid gap-4 md:grid-cols-2">
+                {[1, 2, 3, 4].map((idx) => (
+                  <Card key={idx}>
+                    <CardHeader>
+                      <Skeleton className="h-5 w-48" />
+                      <Skeleton className="h-4 w-32" />
+                    </CardHeader>
+                    <CardContent className="space-y-2">
+                      <Skeleton className="h-4 w-full" />
+                      <Skeleton className="h-9 w-full" />
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            ) : items.length === 0 ? (
+              <Card>
+                <CardContent className="flex flex-col items-center justify-center py-12 text-center">
+                  <Radio className="mb-3 size-8 text-muted-foreground" />
+                  <p className="text-base font-medium">
+                    No active incoming requests right now
+                  </p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    This feed updates automatically via WebSocket when nearby
+                    hospitals broadcast an urgent need.
+                  </p>
                 </CardContent>
               </Card>
-            ))}
-          </div>
-        ) : items.length === 0 ? (
-          <Card>
-            <CardContent className="flex flex-col items-center justify-center py-12 text-center">
-              <Radio className="mb-3 h-8 w-8 text-muted-foreground" />
-              <p className="text-base font-medium">
-                No active incoming requests right now
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                This feed updates automatically via WebSocket when nearby
-                hospitals broadcast an urgent need.
-              </p>
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="grid gap-4 md:grid-cols-2">
-            {items.map((item) => {
-              const isCritical = item.urgency === "critical";
-              const decided = item.optimisticDecision;
-              return (
-                <Card
-                  key={item.id}
-                  className={
-                    isCritical && !decided
-                      ? "border-red-400 ring-1 ring-red-400/50"
-                      : undefined
-                  }
-                >
-                  <CardHeader className="pb-3">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <UrgencyBadge urgency={item.urgency} />
-                        <ResourceTypeBadge type={item.resource_type} />
-                        <StatusBadge status={item.status} />
-                      </div>
-                      {item.distance_km !== null &&
-                        item.distance_km !== undefined && (
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                            <MapPin className="h-3.5 w-3.5" />
-                            {item.distance_km} km away
-                          </span>
-                        )}
-                    </div>
-
-                    <CardTitle className="pt-2 text-lg">
-                      {item.quantity}x {item.resource_name}
-                    </CardTitle>
-                    <CardDescription>
-                      From {item.hospital_name} &middot; Search ring:{" "}
-                      {item.current_radius_km} km
-                    </CardDescription>
-                  </CardHeader>
-
-                  <CardContent className="space-y-3">
-                    {item.responseError && (
-                      <Alert variant="destructive" className="py-2 text-xs">
-                        {item.responseError}
-                      </Alert>
-                    )}
-
-                    {decided ? (
-                      <Alert
-                        variant={decided === "accepted" ? "success" : "warning"}
-                        className="py-2.5"
-                      >
-                        {decided === "accepted" ? (
-                          <CheckCircle2 className="h-4 w-4 shrink-0" />
-                        ) : (
-                          <XCircle className="h-4 w-4 shrink-0" />
-                        )}
-                        <div className="text-xs">
-                          <span className="font-semibold uppercase">
-                            {decided}
-                          </span>
-                          {decided === "accepted" &&
-                            item.optimisticEta !== null && (
-                              <span> &middot; ETA {item.optimisticEta} min</span>
-                            )}
-                          {item.submitting && <span> (Syncing...)</span>}
-                        </div>
-                      </Alert>
-                    ) : (
-                      <div className="grid gap-2 sm:grid-cols-[110px_1fr]">
-                        <div>
-                          <label
-                            htmlFor={`eta-${item.id}`}
-                            className="mb-1 block text-xs text-muted-foreground"
-                          >
-                            ETA (min)
-                          </label>
-                          <Input
-                            id={`eta-${item.id}`}
-                            type="number"
-                            min={0}
-                            max={1440}
-                            value={etaByRequest[item.id] ?? "20"}
-                            onChange={(e) =>
-                              setEtaByRequest((prev) => ({
-                                ...prev,
-                                [item.id]: e.target.value,
-                              }))
-                            }
-                          />
-                        </div>
-                        <div>
-                          <label
-                            htmlFor={`note-${item.id}`}
-                            className="mb-1 block text-xs text-muted-foreground"
-                          >
-                            Note (optional)
-                          </label>
-                          <Input
-                            id={`note-${item.id}`}
-                            placeholder="e.g. Stock reserved at pharmacy"
-                            value={noteByRequest[item.id] ?? ""}
-                            onChange={(e) =>
-                              setNoteByRequest((prev) => ({
-                                ...prev,
-                                [item.id]: e.target.value,
-                              }))
-                            }
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </CardContent>
-
-                  <CardFooter className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      {!decided && (
-                        <>
-                          <Button
-                            type="button"
-                            size="sm"
-                            onClick={() => void handleRespond(item.id, "accepted")}
-                            disabled={item.submitting}
-                            className="bg-emerald-600 text-white hover:bg-emerald-700"
-                          >
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                            Accept
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() => void handleRespond(item.id, "declined")}
-                            disabled={item.submitting}
-                          >
-                            <XCircle className="h-3.5 w-3.5" />
-                            Decline
-                          </Button>
-                        </>
-                      )}
-                    </div>
-
-                    <Link
-                      href={`/requests/${item.id}`}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2">
+                {items.map((item) => {
+                  const isCritical = item.urgency === "critical"
+                  const decided = item.optimisticDecision
+                  return (
+                    <Card
+                      key={item.id}
+                      className={
+                        isCritical && !decided
+                          ? "border-red-400 ring-1 ring-red-400/50"
+                          : undefined
+                      }
                     >
-                      <Clock className="h-3.5 w-3.5" />
-                      Timeline & Map
-                      <ArrowRight className="h-3 w-3" />
-                    </Link>
-                  </CardFooter>
-                </Card>
-              );
-            })}
-          </div>
-        )}
+                      <CardHeader className="pb-3">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <UrgencyBadge urgency={item.urgency} />
+                            <ResourceTypeBadge type={item.resource_type} />
+                            <StatusBadge status={item.status} />
+                          </div>
+                          {item.distance_km !== null &&
+                            item.distance_km !== undefined && (
+                              <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                                <MapPin className="size-3.5" />
+                                {item.distance_km} km away
+                              </span>
+                            )}
+                        </div>
+
+                        <CardTitle className="pt-2 text-lg">
+                          {item.quantity}x {item.resource_name}
+                        </CardTitle>
+                        <CardDescription>
+                          From {item.hospital_name} &middot; Search ring:{" "}
+                          {item.current_radius_km} km
+                        </CardDescription>
+                      </CardHeader>
+
+                      <CardContent className="space-y-3">
+                        {item.responseError && (
+                          <Alert variant="destructive" className="py-2 text-xs">
+                            {item.responseError}
+                          </Alert>
+                        )}
+
+                        {decided ? (
+                          <Alert
+                            variant={
+                              decided === "accepted" ? "success" : "warning"
+                            }
+                            className="py-2.5"
+                          >
+                            {decided === "accepted" ? (
+                              <CheckCircle2 className="size-4 shrink-0" />
+                            ) : (
+                              <XCircle className="size-4 shrink-0" />
+                            )}
+                            <div className="text-xs">
+                              <span className="font-semibold uppercase">
+                                {decided}
+                              </span>
+                              {decided === "accepted" &&
+                                item.optimisticEta !== null && (
+                                  <span>
+                                    {" "}
+                                    &middot; ETA {item.optimisticEta} min
+                                  </span>
+                                )}
+                              {item.submitting && <span> (Syncing...)</span>}
+                            </div>
+                          </Alert>
+                        ) : (
+                          <div className="grid gap-2 sm:grid-cols-[110px_1fr]">
+                            <div>
+                              <label
+                                htmlFor={`eta-${item.id}`}
+                                className="mb-1 block text-xs text-muted-foreground"
+                              >
+                                ETA (min)
+                              </label>
+                              <Input
+                                id={`eta-${item.id}`}
+                                type="number"
+                                min={0}
+                                max={1440}
+                                value={etaByRequest[item.id] ?? "20"}
+                                onChange={(e) =>
+                                  setEtaByRequest((prev) => ({
+                                    ...prev,
+                                    [item.id]: e.target.value,
+                                  }))
+                                }
+                              />
+                            </div>
+                            <div>
+                              <label
+                                htmlFor={`note-${item.id}`}
+                                className="mb-1 block text-xs text-muted-foreground"
+                              >
+                                Note (optional)
+                              </label>
+                              <Input
+                                id={`note-${item.id}`}
+                                placeholder="e.g. Stock reserved at pharmacy"
+                                value={noteByRequest[item.id] ?? ""}
+                                onChange={(e) =>
+                                  setNoteByRequest((prev) => ({
+                                    ...prev,
+                                    [item.id]: e.target.value,
+                                  }))
+                                }
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </CardContent>
+
+                      <CardFooter className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          {!decided && (
+                            <>
+                              <Button
+                                type="button"
+                                size="sm"
+                                onClick={() =>
+                                  void handleRespond(item.id, "accepted")
+                                }
+                                disabled={item.submitting}
+                                className="bg-emerald-600 text-white hover:bg-emerald-700"
+                              >
+                                <CheckCircle2 className="size-3.5" />
+                                Accept
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() =>
+                                  void handleRespond(item.id, "declined")
+                                }
+                                disabled={item.submitting}
+                              >
+                                <XCircle className="size-3.5" />
+                                Decline
+                              </Button>
+                            </>
+                          )}
+                        </div>
+
+                        <Link
+                          href={`/requests/${item.id}`}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                        >
+                          <Clock className="size-3.5" />
+                          Timeline & Map
+                          <ArrowRight className="size-3" />
+                        </Link>
+                      </CardFooter>
+                    </Card>
+                  )
+                })}
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="table">
+            <Card>
+              <CardHeader>
+                <CardTitle>Incoming Emergency Requests</CardTitle>
+                <CardDescription>
+                  Structured overview of broadcasts reaching{" "}
+                  {activeHospital?.name ?? "your hospital"}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Resource</TableHead>
+                      <TableHead>Hospital</TableHead>
+                      <TableHead>Urgency</TableHead>
+                      <TableHead>Distance</TableHead>
+                      <TableHead>Ring</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Details</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {items.length === 0 ? (
+                      <TableRow>
+                        <TableCell
+                          colSpan={7}
+                          className="h-24 text-center text-muted-foreground"
+                        >
+                          No open incoming requests.
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      items.map((item) => (
+                        <TableRow key={item.id}>
+                          <TableCell className="font-medium">
+                            {item.quantity}x {item.resource_name}
+                          </TableCell>
+                          <TableCell>{item.hospital_name}</TableCell>
+                          <TableCell>
+                            <UrgencyBadge urgency={item.urgency} />
+                          </TableCell>
+                          <TableCell className="font-mono text-xs">
+                            {item.distance_km !== null &&
+                            item.distance_km !== undefined
+                              ? `${item.distance_km} km`
+                              : "—"}
+                          </TableCell>
+                          <TableCell className="font-mono text-xs">
+                            {item.current_radius_km} km
+                          </TableCell>
+                          <TableCell>
+                            <StatusBadge status={item.status} />
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <Link
+                              href={`/requests/${item.id}`}
+                              className="text-xs font-medium text-primary hover:underline"
+                            >
+                              Timeline & Map
+                            </Link>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="analytics">
+            <ChartAreaInteractive requests={items} />
+          </TabsContent>
+        </Tabs>
       </div>
     </AppShell>
-  );
+  )
 }

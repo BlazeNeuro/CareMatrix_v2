@@ -186,8 +186,8 @@ class Settings(BaseSettings):
 
     @property
     def effective_s3_addressing_style(self) -> str:
-        """Use virtual-hosted S3 style for Neon Object Storage and path style for LocalStack."""
-        return "virtual" if self.STORAGE_PROVIDER == "neon" else "path"
+        """Use path-style S3 addressing (required by Neon Object Storage and LocalStack)."""
+        return "path"
 
     @property
     def realm_jwks_map(self) -> dict[str, str]:

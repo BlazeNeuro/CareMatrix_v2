@@ -150,6 +150,116 @@
         }
       }
     },
+    "/api/v1/hospitals/directory": {
+      "get": {
+        "tags": [
+          "hospitals"
+        ],
+        "summary": "List Public Hospital Directory",
+        "description": "Return verified hospitals for the local dev sign-in selector (disabled in production).",
+        "operationId": "list_public_hospital_directory_api_v1_hospitals_directory_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HospitalOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Public Hospital Directory Api V1 Hospitals Directory Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hospitals/register": {
+      "post": {
+        "tags": [
+          "hospitals"
+        ],
+        "summary": "Register Hospital",
+        "description": "Register a new hospital node and initial admin account, returning an active session.",
+        "operationId": "register_hospital_api_v1_hospitals_register_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HospitalRegisterPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HospitalAuthResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hospitals/auth/login": {
+      "post": {
+        "tags": [
+          "hospitals"
+        ],
+        "summary": "Dev Hospital Login",
+        "description": "Development hospital staff sign-in issuing a hospital-scoped RS256 Bearer token.",
+        "operationId": "dev_hospital_login_api_v1_hospitals_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HospitalDevLoginPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HospitalAuthResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/hospitals": {
       "get": {
         "tags": [
@@ -964,6 +1074,51 @@
       }
     },
     "/api/v1/patient/consents": {
+      "post": {
+        "tags": [
+          "patient"
+        ],
+        "summary": "Grant Patient Consent",
+        "description": "Grant explicit DPDP consent for a hospital with a specific purpose and expiry.",
+        "operationId": "grant_patient_consent_api_v1_patient_consents_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantConsentPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientConsentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "get": {
         "tags": [
           "patient"
@@ -1303,10 +1458,1111 @@
           }
         }
       }
+    },
+    "/api/v1/fhir/{resource_type}": {
+      "post": {
+        "tags": [
+          "fhir"
+        ],
+        "summary": "Create Fhir Resource",
+        "description": "Validate and create a FHIR R4 Patient/Observation/DiagnosticReport/DocumentReference.",
+        "operationId": "create_fhir_resource_api_v1_fhir__resource_type__post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "resource_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "Patient",
+                "Observation",
+                "DiagnosticReport",
+                "DocumentReference"
+              ],
+              "type": "string",
+              "title": "Resource Type"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "fhir"
+        ],
+        "summary": "Search Fhir Resources",
+        "description": "Search FHIR R4 resources returning a validated Bundle with consent filtering + audit.",
+        "operationId": "search_fhir_resources_api_v1_fhir__resource_type__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "resource_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "Patient",
+                "Observation",
+                "DiagnosticReport",
+                "DocumentReference"
+              ],
+              "type": "string",
+              "title": "Resource Type"
+            }
+          },
+          {
+            "name": "patient",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Patient"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Code"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "name": "_count",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": " Count"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fhir/{resource_type}/{fhir_id}": {
+      "get": {
+        "tags": [
+          "fhir"
+        ],
+        "summary": "Read Fhir Resource",
+        "description": "Read a single FHIR R4 resource enforcing DPDP consent and writing an access audit log.",
+        "operationId": "read_fhir_resource_api_v1_fhir__resource_type___fhir_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "resource_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "Patient",
+                "Observation",
+                "DiagnosticReport",
+                "DocumentReference"
+              ],
+              "type": "string",
+              "title": "Resource Type"
+            }
+          },
+          {
+            "name": "fhir_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Fhir Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/upload": {
+      "post": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Upload Encrypted Report",
+        "description": "Encrypt report bytes client-side-style (AES-256-GCM + KMS), upload to S3 ap-south-1.",
+        "operationId": "upload_encrypted_report_api_v1_reports_upload_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_encrypted_report_api_v1_reports_upload_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EncryptedReportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/reports/{report_id}/download": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Download Decrypted Report",
+        "description": "Enforce DPDP consent, audit access, unwrap DEK via KMS, and decrypt report bytes.",
+        "operationId": "download_decrypted_report_api_v1_reports__report_id__download_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reports/{report_id}/verify": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Verify Report Integrity",
+        "description": "Recompute SHA-256 of S3 encrypted file and compare against DB / on-chain hash.",
+        "operationId": "verify_report_integrity_api_v1_reports__report_id__verify_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Id"
+            }
+          },
+          {
+            "name": "on_chain_sha256",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "On Chain Sha256"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportIntegrityOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/verify/request/{request_id}": {
+      "get": {
+        "tags": [
+          "verify"
+        ],
+        "summary": "Verify Public Request Proof",
+        "description": "Public endpoint returning on-chain RequestLedger proof and tx hashes (no PII).",
+        "operationId": "verify_public_request_proof_api_v1_verify_request__request_id__get",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicRequestProofOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/verify/report/{report_id}": {
+      "get": {
+        "tags": [
+          "verify"
+        ],
+        "summary": "Verify Public Report Proof",
+        "description": "Public endpoint returning ReportRegistry SHA-256 anchor proof (zero PHI exposed).",
+        "operationId": "verify_public_report_proof_api_v1_verify_report__report_id__get",
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicReportProofOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/abdm/abha/verify": {
+      "post": {
+        "tags": [
+          "abdm"
+        ],
+        "summary": "Verify Abha Endpoint",
+        "description": "Verify an ABHA ID via configured ABDMAdapter and link to Patient record.",
+        "operationId": "verify_abha_endpoint_api_v1_abdm_abha_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyAbhaPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyAbhaOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/abdm/consent/request": {
+      "post": {
+        "tags": [
+          "abdm"
+        ],
+        "summary": "Initiate Abdm Consent",
+        "description": "Initiate an HIU consent artefact request through the ABDM Consent Manager.",
+        "operationId": "initiate_abdm_consent_api_v1_abdm_consent_request_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AbdmConsentRequestPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AbdmConsentRequestOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/abdm/consent/decision": {
+      "post": {
+        "tags": [
+          "abdm"
+        ],
+        "summary": "Process Abdm Consent Decision",
+        "description": "Process ABDM Consent Manager patient approval or revocation notification.",
+        "operationId": "process_abdm_consent_decision_api_v1_abdm_consent_decision_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AbdmConsentDecisionPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AbdmConsentDecisionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/dpdp/export": {
+      "get": {
+        "tags": [
+          "dpdp"
+        ],
+        "summary": "Export Patient Data",
+        "description": "Export all off-chain personal & health metadata owned by the patient (DPDP Sec 11).",
+        "operationId": "export_patient_data_api_v1_dpdp_export_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Export Patient Data Api V1 Dpdp Export Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dpdp/corrections": {
+      "post": {
+        "tags": [
+          "dpdp"
+        ],
+        "summary": "Request Data Correction",
+        "description": "Correct inaccurate off-chain patient identity records and sync FHIR Patient resource.",
+        "operationId": "request_data_correction_api_v1_dpdp_corrections_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DpdpCorrectionPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DpdpCorrectionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/dpdp/erasure": {
+      "post": {
+        "tags": [
+          "dpdp"
+        ],
+        "summary": "Request Data Erasure",
+        "description": "Erase off-chain S3/FHIR/PII records while preserving non-PII on-chain hashes.",
+        "operationId": "request_data_erasure_api_v1_dpdp_erasure_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DpdpErasurePayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DpdpErasureOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/dpdp/consents/history": {
+      "get": {
+        "tags": [
+          "dpdp"
+        ],
+        "summary": "Get Dpdp Consent History",
+        "description": "Return full chronological DPDP consent & access log history for the patient.",
+        "operationId": "get_dpdp_consent_history_api_v1_dpdp_consents_history_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DpdpConsentHistoryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AbdmConsentDecisionOut": {
+        "properties": {
+          "consent_request_id": {
+            "type": "string",
+            "title": "Consent Request Id"
+          },
+          "decision": {
+            "type": "string",
+            "title": "Decision"
+          },
+          "consent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consent Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "consent_request_id",
+          "decision",
+          "status"
+        ],
+        "title": "AbdmConsentDecisionOut",
+        "description": "Result after processing an ABDM Consent Manager grant/revoke decision."
+      },
+      "AbdmConsentDecisionPayload": {
+        "properties": {
+          "consent_request_id": {
+            "type": "string",
+            "title": "Consent Request Id"
+          },
+          "patient_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Id"
+          },
+          "hospital_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Hospital Id"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "GRANTED",
+              "DENIED",
+              "REVOKED"
+            ],
+            "title": "Decision"
+          },
+          "purpose": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Purpose",
+            "default": "CAREMGT"
+          },
+          "hi_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hi Types"
+          },
+          "expires_in_hours": {
+            "type": "integer",
+            "maximum": 8760.0,
+            "minimum": 1.0,
+            "title": "Expires In Hours",
+            "default": 72
+          }
+        },
+        "type": "object",
+        "required": [
+          "consent_request_id",
+          "patient_id",
+          "hospital_id",
+          "decision"
+        ],
+        "title": "AbdmConsentDecisionPayload",
+        "description": "Patient or ABDM Consent Manager artefact approval/revocation decision."
+      },
+      "AbdmConsentRequestOut": {
+        "properties": {
+          "consent_request_id": {
+            "type": "string",
+            "title": "Consent Request Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "cm_id": {
+            "type": "string",
+            "title": "Cm Id"
+          },
+          "abha_id": {
+            "type": "string",
+            "title": "Abha Id"
+          },
+          "purpose": {
+            "type": "string",
+            "title": "Purpose"
+          },
+          "hi_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hi Types"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          }
+        },
+        "type": "object",
+        "required": [
+          "consent_request_id",
+          "status",
+          "cm_id",
+          "abha_id",
+          "purpose",
+          "hi_types",
+          "expires_at",
+          "provider"
+        ],
+        "title": "AbdmConsentRequestOut",
+        "description": "ABDM Consent Manager artefact request status."
+      },
+      "AbdmConsentRequestPayload": {
+        "properties": {
+          "patient_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Id"
+          },
+          "hospital_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Hospital Id"
+          },
+          "abha_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 5,
+            "title": "Abha Id"
+          },
+          "purpose": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Purpose",
+            "default": "CAREMGT"
+          },
+          "hi_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hi Types"
+          },
+          "expires_in_hours": {
+            "type": "integer",
+            "maximum": 8760.0,
+            "minimum": 1.0,
+            "title": "Expires In Hours",
+            "default": 72
+          }
+        },
+        "type": "object",
+        "required": [
+          "patient_id",
+          "hospital_id",
+          "abha_id"
+        ],
+        "title": "AbdmConsentRequestPayload",
+        "description": "Hospital request to initiate an ABDM Consent Manager artefact."
+      },
+      "AccessAuditEntry": {
+        "properties": {
+          "audit_event_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Audit Event Id"
+          },
+          "entity_type": {
+            "type": "string",
+            "title": "Entity Type"
+          },
+          "event_type": {
+            "type": "string",
+            "title": "Event Type"
+          },
+          "actor_sub": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Sub"
+          },
+          "hospital_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hospital Id"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purpose"
+          },
+          "chain_tx_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chain Tx Hash"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "audit_event_id",
+          "entity_type",
+          "event_type",
+          "created_at"
+        ],
+        "title": "AccessAuditEntry",
+        "description": "Non-PHI record of hospital/patient access events on the patient's data."
+      },
       "AuditEventOut": {
         "properties": {
           "id": {
@@ -1361,6 +2617,49 @@
         "title": "AuditEventOut",
         "description": "Audit event projection for request lifecycle inspection."
       },
+      "AuditProofItem": {
+        "properties": {
+          "audit_event_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Audit Event Id"
+          },
+          "event_type": {
+            "type": "string",
+            "title": "Event Type"
+          },
+          "chain_tx_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chain Tx Hash"
+          },
+          "chain_sync_status": {
+            "type": "string",
+            "title": "Chain Sync Status"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "audit_event_id",
+          "event_type",
+          "chain_tx_hash",
+          "chain_sync_status",
+          "created_at"
+        ],
+        "title": "AuditProofItem",
+        "description": "Non-PHI audit event entry and its anchored Besu transaction hash."
+      },
       "Body_issue_client_credentials_token_oauth_token_post": {
         "properties": {
           "grant_type": {
@@ -1394,6 +2693,61 @@
           "client_secret"
         ],
         "title": "Body_issue_client_credentials_token_oauth_token_post"
+      },
+      "Body_upload_encrypted_report_api_v1_reports_upload_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "title": "File"
+          },
+          "patient_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Id"
+          },
+          "hospital_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Hospital Id"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 2,
+            "title": "Title"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "default": "Encrypted diagnostic report attachment"
+          },
+          "fhir_resource_type": {
+            "type": "string",
+            "title": "Fhir Resource Type",
+            "default": "DocumentReference"
+          },
+          "report_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "patient_id",
+          "hospital_id",
+          "title"
+        ],
+        "title": "Body_upload_encrypted_report_api_v1_reports_upload_post"
       },
       "ChooseHospitalPayload": {
         "properties": {
@@ -1649,6 +3003,82 @@
         "title": "CloseRequestPayload",
         "description": "Payload for the requesting hospital to close its request."
       },
+      "ConsentHistoryEntry": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "hospital_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Hospital Id"
+          },
+          "hospital_name": {
+            "type": "string",
+            "title": "Hospital Name"
+          },
+          "purpose": {
+            "type": "string",
+            "title": "Purpose"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "granted_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Granted At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "chain_tx_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chain Tx Hash"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "hospital_id",
+          "hospital_name",
+          "purpose",
+          "scope",
+          "status",
+          "granted_at",
+          "expires_at"
+        ],
+        "title": "ConsentHistoryEntry",
+        "description": "Consent grant/revocation history item for patient transparency."
+      },
       "ConsentStatus": {
         "type": "string",
         "enum": [
@@ -1712,7 +3142,8 @@
             "type": "string",
             "enum": [
               "ap-south-1",
-              "ap-south-2"
+              "ap-south-2",
+              "ap-southeast-1"
             ],
             "title": "S3 Region",
             "default": "ap-south-1"
@@ -1816,6 +3247,418 @@
         "title": "DependencyCheck",
         "description": "Connectivity status for an infrastructure dependency."
       },
+      "DpdpConsentHistoryOut": {
+        "properties": {
+          "patient_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Id"
+          },
+          "consents": {
+            "items": {
+              "$ref": "#/components/schemas/ConsentHistoryEntry"
+            },
+            "type": "array",
+            "title": "Consents"
+          },
+          "access_logs": {
+            "items": {
+              "$ref": "#/components/schemas/AccessAuditEntry"
+            },
+            "type": "array",
+            "title": "Access Logs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "patient_id",
+          "consents",
+          "access_logs"
+        ],
+        "title": "DpdpConsentHistoryOut",
+        "description": "Combined DPDP consent history and access log view."
+      },
+      "DpdpCorrectionOut": {
+        "properties": {
+          "patient_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "phone": {
+            "type": "string",
+            "title": "Phone"
+          },
+          "abha_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abha Id"
+          },
+          "updated_fhir_patient_records": {
+            "type": "integer",
+            "title": "Updated Fhir Patient Records"
+          },
+          "audit_event_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Audit Event Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "patient_id",
+          "name",
+          "phone",
+          "abha_id",
+          "updated_fhir_patient_records",
+          "audit_event_id"
+        ],
+        "title": "DpdpCorrectionOut",
+        "description": "Confirmation of applied DPDP data correction."
+      },
+      "DpdpCorrectionPayload": {
+        "properties": {
+          "patient_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32,
+                "minLength": 8
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "abha_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abha Id"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 2,
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "patient_id",
+          "reason"
+        ],
+        "title": "DpdpCorrectionPayload",
+        "description": "Patient request to correct inaccurate identity fields (DPDP Sec 12)."
+      },
+      "DpdpErasureOut": {
+        "properties": {
+          "patient_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Id"
+          },
+          "erased_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Erased At"
+          },
+          "deleted_s3_objects": {
+            "type": "integer",
+            "title": "Deleted S3 Objects"
+          },
+          "deleted_report_rows": {
+            "type": "integer",
+            "title": "Deleted Report Rows"
+          },
+          "deleted_fhir_resources": {
+            "type": "integer",
+            "title": "Deleted Fhir Resources"
+          },
+          "revoked_consents": {
+            "type": "integer",
+            "title": "Revoked Consents"
+          },
+          "chain_hashes_preserved": {
+            "type": "boolean",
+            "title": "Chain Hashes Preserved",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "patient_id",
+          "erased_at",
+          "deleted_s3_objects",
+          "deleted_report_rows",
+          "deleted_fhir_resources",
+          "revoked_consents"
+        ],
+        "title": "DpdpErasureOut",
+        "description": "Summary of off-chain data erased while preserving non-PII on-chain hashes."
+      },
+      "DpdpErasurePayload": {
+        "properties": {
+          "patient_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Id"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 2,
+            "title": "Reason",
+            "default": "patient_withdrawal_and_erasure"
+          }
+        },
+        "type": "object",
+        "required": [
+          "patient_id"
+        ],
+        "title": "DpdpErasurePayload",
+        "description": "Patient request for right to erasure (off-chain deleted, chain keeps hashes)."
+      },
+      "EncryptedReportOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "patient_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Id"
+          },
+          "hospital_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Hospital Id"
+          },
+          "hospital_name": {
+            "type": "string",
+            "title": "Hospital Name"
+          },
+          "fhir_resource_type": {
+            "type": "string",
+            "title": "Fhir Resource Type"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "report_date": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Report Date"
+          },
+          "s3_region": {
+            "type": "string",
+            "title": "S3 Region"
+          },
+          "sha256_hash": {
+            "type": "string",
+            "title": "Sha256 Hash"
+          },
+          "s3_bucket": {
+            "type": "string",
+            "title": "S3 Bucket"
+          },
+          "s3_object_key": {
+            "type": "string",
+            "title": "S3 Object Key"
+          },
+          "encryption_alg": {
+            "type": "string",
+            "title": "Encryption Alg"
+          },
+          "kms_key_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kms Key Id"
+          },
+          "content_type": {
+            "type": "string",
+            "title": "Content Type"
+          },
+          "original_filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Filename"
+          },
+          "file_size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Size Bytes"
+          },
+          "chain_tx_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chain Tx Hash"
+          },
+          "fhir_document_reference_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fhir Document Reference Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "patient_id",
+          "hospital_id",
+          "hospital_name",
+          "fhir_resource_type",
+          "title",
+          "summary",
+          "report_date",
+          "s3_region",
+          "sha256_hash",
+          "s3_bucket",
+          "s3_object_key",
+          "encryption_alg",
+          "content_type"
+        ],
+        "title": "EncryptedReportOut",
+        "description": "Extended encrypted report metadata including S3 & KMS envelope details."
+      },
+      "GrantConsentPayload": {
+        "properties": {
+          "patient_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Id"
+          },
+          "hospital_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Hospital Id"
+          },
+          "purpose": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Purpose"
+          },
+          "scope": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 2,
+            "title": "Scope",
+            "default": "fhir:Patient,Observation,DiagnosticReport,DocumentReference"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "expires_in_hours": {
+            "type": "integer",
+            "maximum": 8760.0,
+            "minimum": 1.0,
+            "title": "Expires In Hours",
+            "default": 72
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "patient_id",
+          "hospital_id",
+          "purpose"
+        ],
+        "title": "GrantConsentPayload",
+        "description": "Explicit DPDP consent grant from a patient to a specific hospital."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1869,6 +3712,61 @@
         ],
         "title": "HealthResponse",
         "description": "Service health response verifying PostGIS and Redis reachability."
+      },
+      "HospitalAuthResponse": {
+        "properties": {
+          "hospital": {
+            "$ref": "#/components/schemas/HospitalOut"
+          },
+          "access_token": {
+            "type": "string",
+            "title": "Access Token"
+          },
+          "token_type": {
+            "type": "string",
+            "title": "Token Type",
+            "default": "Bearer"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hospital",
+          "access_token",
+          "expires_in",
+          "email"
+        ],
+        "title": "HospitalAuthResponse",
+        "description": "Authenticated hospital session returned after registration or dev login."
+      },
+      "HospitalDevLoginPayload": {
+        "properties": {
+          "hospital_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Hospital Id"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 5,
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hospital_id",
+          "email"
+        ],
+        "title": "HospitalDevLoginPayload",
+        "description": "Local development hospital staff sign-in payload."
       },
       "HospitalNearbyOut": {
         "properties": {
@@ -1986,6 +3884,64 @@
         ],
         "title": "HospitalOut",
         "description": "Public hospital representation without sensitive user credentials."
+      },
+      "HospitalRegisterPayload": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "registration_no": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 2,
+            "title": "Registration No"
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 4,
+            "title": "Address"
+          },
+          "contact": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 5,
+            "title": "Contact"
+          },
+          "latitude": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Longitude"
+          },
+          "admin_email": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 5,
+            "title": "Admin Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "registration_no",
+          "address",
+          "contact",
+          "latitude",
+          "longitude",
+          "admin_email"
+        ],
+        "title": "HospitalRegisterPayload",
+        "description": "Payload to register a hospital node and its initial admin account."
       },
       "NotifiedHospitalOut": {
         "properties": {
@@ -2441,6 +4397,165 @@
         "title": "PatientRequestResponsesOut",
         "description": "Active request details and accepting hospitals visible to the patient."
       },
+      "PublicReportProofOut": {
+        "properties": {
+          "report_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Report Id"
+          },
+          "hospital_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Hospital Id"
+          },
+          "s3_region": {
+            "type": "string",
+            "title": "S3 Region"
+          },
+          "sha256_hash": {
+            "type": "string",
+            "title": "Sha256 Hash"
+          },
+          "owner_ref_hash": {
+            "type": "string",
+            "title": "Owner Ref Hash"
+          },
+          "chain_tx_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chain Tx Hash"
+          },
+          "chain_reachable": {
+            "type": "boolean",
+            "title": "Chain Reachable"
+          },
+          "verified_on_chain": {
+            "type": "boolean",
+            "title": "Verified On Chain"
+          },
+          "report_registry_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Registry Address"
+          },
+          "on_chain_proof": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On Chain Proof"
+          },
+          "audit_trail": {
+            "items": {
+              "$ref": "#/components/schemas/AuditProofItem"
+            },
+            "type": "array",
+            "title": "Audit Trail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "report_id",
+          "hospital_id",
+          "s3_region",
+          "sha256_hash",
+          "owner_ref_hash",
+          "chain_tx_hash",
+          "chain_reachable",
+          "verified_on_chain",
+          "audit_trail"
+        ],
+        "title": "PublicReportProofOut",
+        "description": "Publicly verifiable cryptographic proof for an encrypted medical report (no PHI)."
+      },
+      "PublicRequestProofOut": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Id"
+          },
+          "origin_hospital_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Origin Hospital Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "current_radius_km": {
+            "type": "number",
+            "title": "Current Radius Km"
+          },
+          "chain_reachable": {
+            "type": "boolean",
+            "title": "Chain Reachable"
+          },
+          "verified_on_chain": {
+            "type": "boolean",
+            "title": "Verified On Chain"
+          },
+          "request_ledger_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Ledger Address"
+          },
+          "on_chain_proof": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On Chain Proof"
+          },
+          "audit_trail": {
+            "items": {
+              "$ref": "#/components/schemas/AuditProofItem"
+            },
+            "type": "array",
+            "title": "Audit Trail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "request_id",
+          "origin_hospital_id",
+          "status",
+          "current_radius_km",
+          "chain_reachable",
+          "verified_on_chain",
+          "audit_trail"
+        ],
+        "title": "PublicRequestProofOut",
+        "description": "Publicly verifiable on-chain proof for an emergency hospital request."
+      },
       "RegisterClientPayload": {
         "properties": {
           "app_name": {
@@ -2465,6 +4580,101 @@
         ],
         "title": "RegisterClientPayload",
         "description": "Hospital admin payload to register an external HIS/EMR OAuth2 client."
+      },
+      "ReportIntegrityOut": {
+        "properties": {
+          "report_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Report Id"
+          },
+          "patient_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Id"
+          },
+          "hospital_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Hospital Id"
+          },
+          "s3_bucket": {
+            "type": "string",
+            "title": "S3 Bucket"
+          },
+          "s3_object_key": {
+            "type": "string",
+            "title": "S3 Object Key"
+          },
+          "s3_region": {
+            "type": "string",
+            "title": "S3 Region"
+          },
+          "integrity_verified": {
+            "type": "boolean",
+            "title": "Integrity Verified"
+          },
+          "stored_sha256": {
+            "type": "string",
+            "title": "Stored Sha256"
+          },
+          "recomputed_sha256": {
+            "type": "string",
+            "title": "Recomputed Sha256"
+          },
+          "on_chain_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On Chain Sha256"
+          },
+          "chain_tx_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chain Tx Hash"
+          },
+          "gcm_tag_valid": {
+            "type": "boolean",
+            "title": "Gcm Tag Valid"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Checked At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "report_id",
+          "patient_id",
+          "hospital_id",
+          "s3_bucket",
+          "s3_object_key",
+          "s3_region",
+          "integrity_verified",
+          "stored_sha256",
+          "recomputed_sha256",
+          "gcm_tag_valid",
+          "detail",
+          "checked_at"
+        ],
+        "title": "ReportIntegrityOut",
+        "description": "Result of recomputing encrypted S3 report SHA-256 against DB/on-chain hash."
       },
       "RequestCreatedOut": {
         "properties": {
@@ -2950,6 +5160,98 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VerifyAbhaOut": {
+        "properties": {
+          "verified": {
+            "type": "boolean",
+            "title": "Verified"
+          },
+          "abha_id": {
+            "type": "string",
+            "title": "Abha Id"
+          },
+          "abha_address": {
+            "type": "string",
+            "title": "Abha Address"
+          },
+          "kyc_status": {
+            "type": "string",
+            "title": "Kyc Status"
+          },
+          "sandbox_txn_id": {
+            "type": "string",
+            "title": "Sandbox Txn Id"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "patient_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "verified",
+          "abha_id",
+          "abha_address",
+          "kyc_status",
+          "sandbox_txn_id",
+          "provider"
+        ],
+        "title": "VerifyAbhaOut",
+        "description": "Verified ABHA response linked optionally to a MediLink patient."
+      },
+      "VerifyAbhaPayload": {
+        "properties": {
+          "abha_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 5,
+            "title": "Abha Id"
+          },
+          "otp": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 8,
+                "minLength": 4
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Otp"
+          },
+          "patient_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "abha_id"
+        ],
+        "title": "VerifyAbhaPayload",
+        "description": "Payload to verify a patient's ABHA number or ABHA address via ABDM."
       }
     },
     "securitySchemes": {

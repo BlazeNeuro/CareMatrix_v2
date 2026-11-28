@@ -1,6 +1,7 @@
 "use client";
 
-import { Send, ShieldAlert } from "lucide-react";
+import { Send, ShieldAlert, UserPlus } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
@@ -24,7 +25,7 @@ import { useHospitalSession } from "@/lib/hospital-session";
 
 export default function NewRequestPage() {
   const router = useRouter();
-  const { activeHospital, loadingHospitals } = useHospitalSession();
+  const { activeHospital, accessToken, loadingHospitals } = useHospitalSession();
 
   const [resourceType, setResourceType] = useState<ResourceType>("medicine");
   const [resourceName, setResourceName] = useState("");
@@ -81,6 +82,30 @@ export default function NewRequestPage() {
           </p>
         </div>
 
+        {!accessToken ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>Hospital Registration Required</CardTitle>
+              <CardDescription>
+                Step 1: Register your hospital (or sign in as an already
+                registered hospital) before raising an emergency request.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-wrap gap-3">
+              <Link href="/register">
+                <Button type="button">
+                  <UserPlus className="h-4 w-4" />
+                  Register New Hospital
+                </Button>
+              </Link>
+              <Link href="/login">
+                <Button type="button" variant="outline">
+                  Sign In to Registered Hospital
+                </Button>
+              </Link>
+            </CardContent>
+          </Card>
+        ) : (
         <Card>
           <CardHeader>
             <CardTitle>Request Details</CardTitle>
@@ -202,6 +227,7 @@ export default function NewRequestPage() {
             </form>
           </CardContent>
         </Card>
+        )}
       </div>
     </AppShell>
   );
