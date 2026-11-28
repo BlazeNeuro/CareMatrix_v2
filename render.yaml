@@ -35,7 +35,7 @@ services:
       - key: CORS_ORIGIN_REGEX
         value: '^https://.*\.vercel\.app$'
       - key: CORS_ORIGINS
-        value: '["https://carematrix-medilink.vercel.app","http://localhost:3000"]'
+        value: '["https://carematrix.blazeneuro.com","https://carematrix-medilink.vercel.app","http://localhost:3000"]'
       - key: REDIS_URL
         fromService:
           type: keyvalue
