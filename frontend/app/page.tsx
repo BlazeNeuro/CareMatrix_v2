@@ -49,15 +49,12 @@ export default function HomePage() {
       </div>
 
       <div className="pointer-events-none relative z-10 mx-auto flex min-h-screen max-w-6xl flex-col justify-between px-6 py-8 sm:px-10">
-        <header className="pointer-events-auto flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/15 bg-slate-950/55 px-5 py-3.5 backdrop-blur-md">
+        <header className="pointer-events-auto flex flex-wrap items-center justify-between gap-4 rounded-full border border-white/15 bg-slate-950/55 px-5 py-3.5 backdrop-blur-md">
           <Link href="/" className="flex items-center gap-2.5 font-semibold">
             <span className="flex size-8 items-center justify-center rounded-lg bg-blue-600 text-white">
               <HospitalIcon className="size-4" />
             </span>
-            <span className="text-base tracking-tight">MediLink</span>
-            <span className="hidden rounded-full border border-sky-400/30 bg-sky-400/10 px-2.5 py-0.5 text-[11px] font-medium text-sky-200 sm:inline-block">
-              ABDM + DPDP Ready
-            </span>
+            <span className="text-base tracking-tight">CareMatrix</span>
           </Link>
 
           <nav className="flex flex-wrap items-center gap-2">
@@ -95,10 +92,6 @@ export default function HomePage() {
 
         <main className="my-auto py-14 sm:py-20">
           <div className="max-w-3xl space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-sky-300/30 bg-slate-950/60 px-3.5 py-1 text-xs font-medium text-sky-200 backdrop-blur-md">
-              <UsersIcon className="size-3.5" />
-              Inter-Hospital Emergency Coordination &amp; Patient Record Exchange
-            </div>
 
             <h1 className="text-4xl font-bold tracking-tight text-white drop-shadow-sm sm:text-6xl">
               Coordinate critical care across hospitals in real time.
@@ -159,9 +152,8 @@ export default function HomePage() {
         </main>
 
         <footer className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300/80">
-          <span>MediLink CareMatrix v2</span>
-          <span>Move cursor or click background for ASCII wave interaction</span>
-        </footer>
+		  <span>© {new Date().getFullYear()} BlazeNeuro. All rights reserved.</span>
+		</footer>
       </div>
     </div>
   );
