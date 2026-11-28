@@ -89,11 +89,12 @@ class OAuthSigningKeyManager:
     def __init__(self, private_pem: str | None = None, kid: str = "medilink-oauth-1") -> None:
         self.kid = kid
         if private_pem:
+            normalized_pem = private_pem.replace("\\n", "\n").strip()
             private_key = serialization.load_pem_private_key(
-                private_pem.encode("utf-8"),
+                normalized_pem.encode("utf-8"),
                 password=None,
             )
-            self._private_pem = private_pem.encode("utf-8")
+            self._private_pem = normalized_pem.encode("utf-8")
         else:
             private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
             self._private_pem = private_key.private_bytes(
@@ -107,19 +108,19 @@ class OAuthSigningKeyManager:
         self.public_jwk["use"] = "sig"
         self.public_jwk["alg"] = "RS256"
 
-    def _sign_hospital_jwt(
+    def _sign_jwt(
         self,
         *,
         issuer: str,
         audience: str,
         sub: str,
-        hospital_id: UUID,
+        realm: str,
         roles: list[str],
         scopes: list[str],
         ttl_seconds: int,
         extra_claims: dict[str, Any] | None = None,
     ) -> str:
-        """Sign a short-lived RS256 access token bound to a hospital node."""
+        """Sign a short-lived RS256 access token."""
         now = datetime.now(UTC)
         payload: dict[str, Any] = {
             "sub": sub,
@@ -127,8 +128,7 @@ class OAuthSigningKeyManager:
             "aud": audience,
             "iat": int(now.timestamp()),
             "exp": int((now + timedelta(seconds=ttl_seconds)).timestamp()),
-            "hospital_id": str(hospital_id),
-            "realm": "hospitals",
+            "realm": realm,
             "realm_access": {"roles": roles},
             "scope": " ".join(scopes),
         }
@@ -152,15 +152,19 @@ class OAuthSigningKeyManager:
         ttl_seconds: int,
     ) -> str:
         """Sign a short-lived RS256 access token for an external HIS/EMR client."""
-        return self._sign_hospital_jwt(
+        return self._sign_jwt(
             issuer=issuer,
             audience=audience,
             sub=f"client:{client_id}",
-            hospital_id=hospital_id,
+            realm="hospitals",
             roles=[UserRole.EXTERNAL_HIS.value, UserRole.HOSPITAL_STAFF.value],
             scopes=scopes,
             ttl_seconds=ttl_seconds,
-            extra_claims={"azp": client_id, "client_id": client_id},
+            extra_claims={
+                "hospital_id": str(hospital_id),
+                "azp": client_id,
+                "client_id": client_id,
+            },
         )
 
     def issue_hospital_staff_token(
@@ -176,15 +180,45 @@ class OAuthSigningKeyManager:
         ttl_seconds: int,
     ) -> str:
         """Sign a short-lived RS256 access token for registered hospital staff."""
-        return self._sign_hospital_jwt(
+        return self._sign_jwt(
             issuer=issuer,
             audience=audience,
             sub=sub,
-            hospital_id=hospital_id,
+            realm="hospitals",
             roles=roles,
             scopes=scopes,
             ttl_seconds=ttl_seconds,
-            extra_claims={"email": email, "preferred_username": email},
+            extra_claims={
+                "hospital_id": str(hospital_id),
+                "email": email,
+                "preferred_username": email,
+            },
+        )
+
+    def issue_patient_token(
+        self,
+        *,
+        issuer: str,
+        audience: str,
+        sub: str,
+        patient_id: UUID,
+        name: str,
+        scopes: list[str],
+        ttl_seconds: int,
+    ) -> str:
+        """Sign a short-lived RS256 access token for local dev patient sessions."""
+        return self._sign_jwt(
+            issuer=issuer,
+            audience=audience,
+            sub=sub,
+            realm="patients",
+            roles=[UserRole.PATIENT.value],
+            scopes=scopes,
+            ttl_seconds=ttl_seconds,
+            extra_claims={
+                "patient_id": str(patient_id),
+                "name": name,
+            },
         )
 
 
@@ -398,6 +432,8 @@ def extract_user_from_claims(
     """Convert validated JWT claims into an AuthenticatedUser."""
     issuer = str(claims.get("iss", ""))
     if issuer == settings.patients_issuer:
+        realm = "patients"
+    elif issuer == settings.oauth_issuer and claims.get("realm") == "patients":
         realm = "patients"
     elif issuer == settings.hospitals_issuer or issuer == settings.oauth_issuer:
         realm = "hospitals"

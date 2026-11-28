@@ -52,6 +52,9 @@ data class ReportEntity(
     val reportDate: String,
     val s3Region: String,
     val sha256Hash: String,
+    val contentType: String? = null,
+    val originalFilename: String? = null,
+    val fileSizeBytes: Int? = null,
 )
 
 @Entity(tableName = "patient_consents")

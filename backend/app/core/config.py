@@ -1,11 +1,14 @@
 """Application settings with DPDP Act 2023 India data residency & OAuth2 rules."""
 
+import json
+import os
 import re
 from functools import lru_cache
-from typing import Literal
+from typing import Annotated, Literal
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from pydantic import Field, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field, field_validator, model_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 ALLOWED_INDIA_REGIONS: frozenset[str] = frozenset({"ap-south-1", "ap-south-2"})
 ALLOWED_NEON_OBJECT_REGIONS: frozenset[str] = frozenset({"ap-southeast-1"})
@@ -119,7 +122,48 @@ class Settings(BaseSettings):
     REQUIRE_TLS_ENDPOINTS: bool = False
 
     # CORS
-    CORS_ORIGINS: list[str] = ["http://localhost:3000"]
+    CORS_ORIGINS: Annotated[list[str], NoDecode] = ["http://localhost:3000"]
+    CORS_ORIGIN_REGEX: str | None = None
+
+    @field_validator("DATABASE_URL", mode="before")
+    @classmethod
+    def normalize_database_url(cls, value: object) -> object:
+        """Convert plain postgres:// or Neon postgresql:// URLs to asyncpg format."""
+        if not isinstance(value, str):
+            return value
+        raw = value.strip()
+        if raw.startswith("postgres://"):
+            raw = "postgresql+asyncpg://" + raw[len("postgres://") :]
+        elif raw.startswith("postgresql://"):
+            raw = "postgresql+asyncpg://" + raw[len("postgresql://") :]
+
+        if raw.startswith("postgresql+asyncpg://") and "?" in raw:
+            parts = urlsplit(raw)
+            query_items = []
+            for key, val in parse_qsl(parts.query, keep_blank_values=True):
+                if key == "sslmode":
+                    query_items.append(("ssl", val))
+                elif key == "channel_binding":
+                    continue
+                else:
+                    query_items.append((key, val))
+            raw = urlunsplit(
+                (parts.scheme, parts.netloc, parts.path, urlencode(query_items), parts.fragment)
+            )
+        return raw
+
+    @field_validator("CORS_ORIGINS", mode="before")
+    @classmethod
+    def parse_cors_origins(cls, value: object) -> object:
+        """Accept comma-separated origins or JSON arrays."""
+        if isinstance(value, str):
+            stripped = value.strip()
+            if not stripped:
+                return []
+            if stripped.startswith("["):
+                return json.loads(stripped)
+            return [item.strip().rstrip("/") for item in stripped.split(",") if item.strip()]
+        return value
 
     @property
     def keycloak_issuer(self) -> str:
@@ -261,6 +305,21 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "Wildcard CORS origins are forbidden in staging/production."
                 )
+
+        if (
+            self.REDIS_URL != "redis://localhost:6379/0"
+            and self.CELERY_BROKER_URL == "redis://localhost:6379/1"
+        ):
+            self.CELERY_BROKER_URL = self.REDIS_URL
+        if (
+            self.REDIS_URL != "redis://localhost:6379/0"
+            and self.CELERY_RESULT_BACKEND == "redis://localhost:6379/2"
+        ):
+            self.CELERY_RESULT_BACKEND = self.REDIS_URL
+
+        render_host = os.getenv("RENDER_EXTERNAL_HOSTNAME")
+        if render_host and self.OAUTH_ISSUER_BASE_URL == "http://localhost:8000":
+            self.OAUTH_ISSUER_BASE_URL = f"https://{render_host}"
 
         if self.APP_ENV == "production" or self.REQUIRE_TLS_ENDPOINTS:
             for attr_name in (

@@ -204,6 +204,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hospitals/patients/link-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Patient Link Request
+         * @description Initiate or reuse a hospital-to-patient link confirmation via 10-digit patient UID.
+         */
+        post: operations["create_patient_link_request_api_v1_hospitals_patients_link_request_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospitals/patients/links/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Patient Link Status
+         * @description Poll confirmation status for a hospital-initiated patient link request.
+         */
+        get: operations["get_patient_link_status_api_v1_hospitals_patients_links__link_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospitals/patients/{patient_id}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Linked Patient Reports
+         * @description List medical reports for a patient who has granted active link consent.
+         */
+        get: operations["list_linked_patient_reports_api_v1_hospitals_patients__patient_id__reports_get"];
+        put?: never;
+        /**
+         * Add Linked Patient Report
+         * @description Create a clinical report and FHIR DocumentReference for a consented patient.
+         */
+        post: operations["add_linked_patient_report_api_v1_hospitals_patients__patient_id__reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospitals/patients/{patient_id}/reports/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Linked Patient Report File
+         * @description Attach a patient medical record file (drag-and-drop) under active DPDP consent.
+         */
+        post: operations["upload_linked_patient_report_file_api_v1_hospitals_patients__patient_id__reports_upload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospitals/patients/{patient_id}/reports/{report_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Linked Patient Report File
+         * @description Download or preview an attached patient medical record under active DPDP consent.
+         */
+        get: operations["download_linked_patient_report_file_api_v1_hospitals_patients__patient_id__reports__report_id__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hospitals/consents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Hospital Consents
+         * @description List DPDP consent grants issued to the authenticated hospital.
+         */
+        get: operations["list_hospital_consents_api_v1_hospitals_consents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/requests": {
         parameters: {
             query?: never;
@@ -259,7 +383,7 @@ export interface paths {
         put?: never;
         /**
          * Respond Request Endpoint
-         * @description Accept or decline an open resource request with ETA.
+         * @description Accept, decline, or edit a hospital's response (with ETA/note).
          */
         post: operations["respond_request_endpoint_api_v1_requests__request_id__respond_post"];
         delete?: never;
@@ -372,6 +496,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patient/reports/{report_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Patient Report Attachment
+         * @description Download an attached PDF or image medical report for the owning patient.
+         */
+        get: operations["download_patient_report_attachment_api_v1_patient_reports__report_id__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patient/reports/{report_id}": {
         parameters: {
             query?: never;
@@ -435,6 +579,46 @@ export interface paths {
          * @description Revoke consent via DELETE /patient/consents/{consent_id}?patient_id=...
          */
         delete: operations["revoke_patient_consent_by_path_api_v1_patient_consents__consent_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient/links/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Pending Link Requests
+         * @description List pending hospital link requests awaiting patient confirmation popup.
+         */
+        get: operations["list_pending_link_requests_api_v1_patient_links_pending_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patient/links/{link_id}/respond": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Respond To Link Request
+         * @description Confirm or reject a hospital link request from the patient's mobile device.
+         */
+        post: operations["respond_to_link_request_api_v1_patient_links__link_id__respond_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1018,6 +1202,23 @@ export interface components {
             /** Report Date */
             report_date?: string | null;
         };
+        /** Body_upload_linked_patient_report_file_api_v1_hospitals_patients__patient_id__reports_upload_post */
+        Body_upload_linked_patient_report_file_api_v1_hospitals_patients__patient_id__reports_upload_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /** Title */
+            title: string;
+            /** Summary */
+            summary: string;
+            /**
+             * Fhir Resource Type
+             * @default DocumentReference
+             */
+            fhir_resource_type: string;
+        };
         /**
          * ChooseHospitalPayload
          * @description Payload for a patient to choose one accepting hospital.
@@ -1416,6 +1617,12 @@ export interface components {
             s3_region: string;
             /** Sha256 Hash */
             sha256_hash: string;
+            /** Content Type */
+            content_type: string;
+            /** Original Filename */
+            original_filename?: string | null;
+            /** File Size Bytes */
+            file_size_bytes?: number | null;
             /** S3 Bucket */
             s3_bucket: string;
             /** S3 Object Key */
@@ -1424,12 +1631,6 @@ export interface components {
             encryption_alg: string;
             /** Kms Key Id */
             kms_key_id?: string | null;
-            /** Content Type */
-            content_type: string;
-            /** Original Filename */
-            original_filename?: string | null;
-            /** File Size Bytes */
-            file_size_bytes?: number | null;
             /** Chain Tx Hash */
             chain_tx_hash?: string | null;
             /** Fhir Document Reference Id */
@@ -1492,6 +1693,23 @@ export interface components {
             redis: components["schemas"]["DependencyCheck"];
         };
         /**
+         * HospitalAddReportPayload
+         * @description Hospital clinical report creation payload for a linked patient.
+         */
+        HospitalAddReportPayload: {
+            /**
+             * Fhir Resource Type
+             * @default DiagnosticReport
+             */
+            fhir_resource_type: string;
+            /** Title */
+            title: string;
+            /** Summary */
+            summary: string;
+            /** Report Date */
+            report_date?: string | null;
+        };
+        /**
          * HospitalAuthResponse
          * @description Authenticated hospital session returned after registration or dev login.
          */
@@ -1510,6 +1728,52 @@ export interface components {
             email: string;
         };
         /**
+         * HospitalConsentOut
+         * @description Hospital-scoped view of DPDP consents granted to the authenticated hospital.
+         */
+        HospitalConsentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+            /** Patient Uid */
+            patient_uid?: string | null;
+            /** Patient Name */
+            patient_name?: string | null;
+            /**
+             * Hospital Id
+             * Format: uuid
+             */
+            hospital_id: string;
+            /** Hospital Name */
+            hospital_name: string;
+            /** Request Id */
+            request_id?: string | null;
+            /** Purpose */
+            purpose: string;
+            /** Scope */
+            scope: string;
+            status: components["schemas"]["ConsentStatus"];
+            /**
+             * Granted At
+             * Format: date-time
+             */
+            granted_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Revoked At */
+            revoked_at?: string | null;
+        };
+        /**
          * HospitalDevLoginPayload
          * @description Local development hospital staff sign-in payload.
          */
@@ -1521,6 +1785,14 @@ export interface components {
             hospital_id: string;
             /** Email */
             email: string;
+        };
+        /**
+         * HospitalLinkRequestPayload
+         * @description Hospital staff payload to link a patient by their 10-digit UID.
+         */
+        HospitalLinkRequestPayload: {
+            /** Patient Uid */
+            patient_uid: string;
         };
         /**
          * HospitalNearbyOut
@@ -1604,6 +1876,12 @@ export interface components {
             /** Admin Email */
             admin_email: string;
         };
+        /**
+         * LinkRequestStatus
+         * @description Lifecycle states of a hospital link request sent to a patient's mobile app.
+         * @enum {string}
+         */
+        LinkRequestStatus: "pending" | "confirmed" | "rejected" | "expired";
         /**
          * NotifiedHospitalOut
          * @description Notified hospital coordinates and ring distance for map visualization.
@@ -1728,6 +2006,45 @@ export interface components {
             revoked_at?: string | null;
         };
         /**
+         * PatientLinkRequestOut
+         * @description Status and metadata of a hospital-to-patient link confirmation request.
+         */
+        PatientLinkRequestOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Hospital Id
+             * Format: uuid
+             */
+            hospital_id: string;
+            /** Hospital Name */
+            hospital_name: string;
+            /** Patient Uid */
+            patient_uid: string;
+            status: components["schemas"]["LinkRequestStatus"];
+            /** Patient Id */
+            patient_id?: string | null;
+            /** Patient Name */
+            patient_name?: string | null;
+            /** Consent Id */
+            consent_id?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Responded At */
+            responded_at?: string | null;
+        };
+        /**
          * PatientOtpAuthPayload
          * @description Placeholder phone OTP sign-in/registration payload.
          */
@@ -1751,6 +2068,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Uid */
+            uid: string;
             /** Name */
             name: string;
             /** Phone */
@@ -1759,6 +2078,8 @@ export interface components {
             abha_id: string | null;
             /** Keycloak Sub */
             keycloak_sub: string;
+            /** Access Token */
+            access_token?: string | null;
         };
         /**
          * PatientReportOut
@@ -1797,6 +2118,12 @@ export interface components {
             s3_region: string;
             /** Sha256 Hash */
             sha256_hash: string;
+            /** Content Type */
+            content_type?: string | null;
+            /** Original Filename */
+            original_filename?: string | null;
+            /** File Size Bytes */
+            file_size_bytes?: number | null;
         };
         /**
          * PatientRequestResponsesOut
@@ -2143,6 +2470,11 @@ export interface components {
              * @default 0
              */
             response_count: number;
+            my_response_status?: components["schemas"]["ResponseStatus"] | null;
+            /** My Eta Minutes */
+            my_eta_minutes?: number | null;
+            /** My Response Note */
+            my_response_note?: string | null;
         };
         /**
          * RequestUrgency
@@ -2156,6 +2488,17 @@ export interface components {
          * @enum {string}
          */
         ResourceType: "medicine" | "bed" | "blood" | "equipment";
+        /**
+         * RespondLinkRequestPayload
+         * @description Patient decision on a hospital link confirmation popup.
+         */
+        RespondLinkRequestPayload: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "confirm" | "reject";
+        };
         /**
          * RespondRequestPayload
          * @description Hospital accept/decline payload for an open request.
@@ -2483,6 +2826,234 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HospitalNearbyOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_patient_link_request_api_v1_hospitals_patients_link_request_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HospitalLinkRequestPayload"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientLinkRequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_patient_link_status_api_v1_hospitals_patients_links__link_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientLinkRequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_linked_patient_reports_api_v1_hospitals_patients__patient_id__reports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientReportOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_linked_patient_report_api_v1_hospitals_patients__patient_id__reports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HospitalAddReportPayload"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_linked_patient_report_file_api_v1_hospitals_patients__patient_id__reports_upload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_linked_patient_report_file_api_v1_hospitals_patients__patient_id__reports_upload_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_linked_patient_report_file_api_v1_hospitals_patients__patient_id__reports__report_id__file_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_hospital_consents_api_v1_hospitals_consents_get: {
+        parameters: {
+            query?: {
+                patient_uid?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HospitalConsentOut"][];
                 };
             };
             /** @description Validation Error */
@@ -2830,6 +3401,39 @@ export interface operations {
             };
         };
     };
+    download_patient_report_attachment_api_v1_patient_reports__report_id__file_get: {
+        parameters: {
+            query?: {
+                patient_id?: string | null;
+            };
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_patient_report_detail_api_v1_patient_reports__report_id__get: {
         parameters: {
             query: {
@@ -2979,6 +3583,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PatientConsentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_pending_link_requests_api_v1_patient_links_pending_get: {
+        parameters: {
+            query?: {
+                patient_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientLinkRequestOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    respond_to_link_request_api_v1_patient_links__link_id__respond_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RespondLinkRequestPayload"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientLinkRequestOut"];
                 };
             };
             /** @description Validation Error */

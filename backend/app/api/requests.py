@@ -109,17 +109,45 @@ async def list_requests_endpoint(
         .scalar_subquery()
     )
 
+    my_resp_status = literal(None).label("my_response_status")
+    my_resp_eta = literal(None).label("my_eta_minutes")
+    my_resp_note = literal(None).label("my_response_note")
+
     stmt = (
         select(
             Request,
             Hospital.name.label("hospital_name"),
             distance_expr,
             response_count_subq.label("response_count"),
+            my_resp_status,
+            my_resp_eta,
+            my_resp_note,
         )
         .join(Hospital, Hospital.id == Request.hospital_id)
         .order_by(Request.created_at.desc())
         .limit(limit)
     )
+
+    if for_hospital_id is not None:
+        stmt = (
+            select(
+                Request,
+                Hospital.name.label("hospital_name"),
+                distance_expr,
+                response_count_subq.label("response_count"),
+                RequestResponse.status.label("my_response_status"),
+                RequestResponse.eta_minutes.label("my_eta_minutes"),
+                RequestResponse.note.label("my_response_note"),
+            )
+            .join(Hospital, Hospital.id == Request.hospital_id)
+            .outerjoin(
+                RequestResponse,
+                (RequestResponse.request_id == Request.id)
+                & (RequestResponse.responding_hospital_id == for_hospital_id),
+            )
+            .order_by(Request.created_at.desc())
+            .limit(limit)
+        )
 
     if status is not None:
         stmt = stmt.where(Request.status == status)
@@ -152,6 +180,9 @@ async def list_requests_endpoint(
                 else None
             ),
             response_count=int(row.response_count or 0),
+            my_response_status=row.my_response_status,
+            my_eta_minutes=row.my_eta_minutes,
+            my_response_note=row.my_response_note,
         )
         for row in rows
     ]
@@ -313,6 +344,7 @@ async def respond_request_endpoint(
     payload: RespondRequestPayload,
     db: Annotated[AsyncSession, Depends(get_db)],
     dispatcher: Annotated[NotificationDispatcher, Depends(get_dispatcher)],
+    scheduler: Annotated[ExpansionScheduler, Depends(get_scheduler)],
     user: Annotated[
         AuthenticatedUser,
         Depends(
@@ -326,7 +358,7 @@ async def respond_request_endpoint(
         ),
     ],
 ) -> RequestResponseOut:
-    """Accept or decline an open resource request with ETA."""
+    """Accept, decline, or edit a hospital's response (with ETA/note)."""
     _enforce_hospital_ownership(user, payload.responding_hospital_id)
     try:
         response_row = await respond_to_request(
@@ -334,6 +366,7 @@ async def respond_request_endpoint(
             request_id=request_id,
             payload=payload,
             dispatcher=dispatcher,
+            scheduler=scheduler,
         )
     except DomainError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc

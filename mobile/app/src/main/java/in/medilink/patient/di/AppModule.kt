@@ -57,7 +57,12 @@ object NetworkAndDatabaseModule {
                 if (!isOidcTokenCall && !token.isNullOrBlank() && original.header("Authorization") == null) {
                     builder.header("Authorization", "Bearer $token")
                 }
-                chain.proceed(builder.build())
+                val response = chain.proceed(builder.build())
+                val isAuthPath = original.url.encodedPath.endsWith("/patient/auth/login")
+                if (response.code == 401 && !isAuthPath && !isOidcTokenCall) {
+                    preferences.expireAccessToken()
+                }
+                response
             }
             .addInterceptor(logging)
             .build()
@@ -84,7 +89,7 @@ object NetworkAndDatabaseModule {
             context,
             MediLinkDatabase::class.java,
             "medilink_patient.db",
-        ).build()
+        ).fallbackToDestructiveMigration(true).build()
 
     @Provides
     fun providePatientDao(db: MediLinkDatabase): PatientDao = db.patientDao()

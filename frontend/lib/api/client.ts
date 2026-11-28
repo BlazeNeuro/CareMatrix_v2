@@ -28,6 +28,13 @@ export type RegisterExternalClientBody =
   components["schemas"]["RegisterClientPayload"];
 export type ExternalClientSummary = components["schemas"]["ClientSummaryOut"];
 export type ExternalClientSecret = components["schemas"]["ClientSecretOut"];
+export type HospitalLinkRequestBody =
+  components["schemas"]["HospitalLinkRequestPayload"];
+export type PatientLinkRequest = components["schemas"]["PatientLinkRequestOut"];
+export type PatientReport = components["schemas"]["PatientReportOut"];
+export type HospitalAddReportBody =
+  components["schemas"]["HospitalAddReportPayload"];
+export type HospitalConsent = components["schemas"]["HospitalConsentOut"];
 
 export interface LiveAlertMessage {
   event_type: string;
@@ -59,13 +66,36 @@ export class ApiError extends Error {
   }
 }
 
+function resolveLocalOriginUrl(configuredUrl: string): string {
+  if (typeof window === "undefined") {
+    return configuredUrl;
+  }
+  try {
+    const parsed = new URL(configuredUrl);
+    const currentHost = window.location.hostname;
+    if (
+      currentHost &&
+      (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1") &&
+      parsed.hostname !== currentHost
+    ) {
+      parsed.hostname = currentHost;
+      return parsed.toString().replace(/\/+$/, "");
+    }
+  } catch {
+    // Fall back to configured URL
+  }
+  return configuredUrl;
+}
+
 export function getApiBaseUrl(): string {
-  return process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+  return resolveLocalOriginUrl(
+    process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"
+  );
 }
 
 export function getWsBaseUrl(): string {
   if (process.env.NEXT_PUBLIC_WS_URL) {
-    return process.env.NEXT_PUBLIC_WS_URL;
+    return resolveLocalOriginUrl(process.env.NEXT_PUBLIC_WS_URL);
   }
   const httpBase = getApiBaseUrl();
   return httpBase.replace(/^http/i, "ws");
@@ -347,4 +377,173 @@ export async function revokeDeveloperClient(
     );
   }
   return data;
+}
+
+export async function createPatientLinkRequest(
+  patientUid: string
+): Promise<PatientLinkRequest> {
+  const client = createMediLinkClient();
+  const { data, error, response } = await client.POST(
+    "/api/v1/hospitals/patients/link-request",
+    { body: { patient_uid: patientUid } }
+  );
+  if (error || !data) {
+    throw new ApiError(
+      response.status,
+      extractErrorDetail(error, "Failed to initiate patient link")
+    );
+  }
+  return data;
+}
+
+export async function fetchPatientLinkStatus(
+  linkId: string
+): Promise<PatientLinkRequest> {
+  const client = createMediLinkClient();
+  const { data, error, response } = await client.GET(
+    "/api/v1/hospitals/patients/links/{link_id}",
+    { params: { path: { link_id: linkId } } }
+  );
+  if (error || !data) {
+    throw new ApiError(
+      response.status,
+      extractErrorDetail(error, "Unable to fetch patient link status")
+    );
+  }
+  return data;
+}
+
+export async function fetchLinkedPatientReports(
+  patientId: string
+): Promise<PatientReport[]> {
+  const client = createMediLinkClient();
+  const { data, error, response } = await client.GET(
+    "/api/v1/hospitals/patients/{patient_id}/reports",
+    { params: { path: { patient_id: patientId } } }
+  );
+  if (error || !data) {
+    throw new ApiError(
+      response.status,
+      extractErrorDetail(error, "Unable to load patient medical reports")
+    );
+  }
+  return data;
+}
+
+export async function addLinkedPatientReport(
+  patientId: string,
+  body: HospitalAddReportBody
+): Promise<PatientReport> {
+  const client = createMediLinkClient();
+  const { data, error, response } = await client.POST(
+    "/api/v1/hospitals/patients/{patient_id}/reports",
+    {
+      params: { path: { patient_id: patientId } },
+      body,
+    }
+  );
+  if (error || !data) {
+    throw new ApiError(
+      response.status,
+      extractErrorDetail(error, "Failed to add patient medical report")
+    );
+  }
+  return data;
+}
+
+export async function fetchHospitalConsents(
+  patientUid?: string
+): Promise<HospitalConsent[]> {
+  const client = createMediLinkClient();
+  const cleaned = patientUid?.trim();
+  const { data, error, response } = await client.GET(
+    "/api/v1/hospitals/consents",
+    cleaned ? { params: { query: { patient_uid: cleaned } } } : {}
+  );
+  if (error || !data) {
+    throw new ApiError(
+      response.status,
+      extractErrorDetail(error, "Unable to fetch hospital DPDP consents")
+    );
+  }
+  return data;
+}
+
+export async function uploadLinkedPatientReport(
+  patientId: string,
+  payload: {
+    file: File;
+    title: string;
+    summary: string;
+    fhir_resource_type?: string;
+  }
+): Promise<PatientReport> {
+  const token = getActiveAccessToken();
+  const formData = new FormData();
+  formData.append("file", payload.file);
+  formData.append("title", payload.title);
+  formData.append("summary", payload.summary);
+  formData.append(
+    "fhir_resource_type",
+    payload.fhir_resource_type ?? "DocumentReference"
+  );
+
+  const headers: HeadersInit = {};
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const response = await fetch(
+    `${getApiBaseUrl()}/api/v1/hospitals/patients/${encodeURIComponent(
+      patientId
+    )}/reports/upload`,
+    {
+      method: "POST",
+      headers,
+      body: formData,
+    }
+  );
+  if (response.status === 401) {
+    setActiveAccessToken(null);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event("medilink:unauthorized"));
+    }
+  }
+  if (!response.ok) {
+    const errBody = await response.json().catch(() => null);
+    throw new ApiError(
+      response.status,
+      extractErrorDetail(errBody, "Failed to upload medical record file")
+    );
+  }
+  return (await response.json()) as PatientReport;
+}
+
+export async function fetchLinkedPatientReportFile(
+  patientId: string,
+  reportId: string
+): Promise<{ blob: Blob; contentType: string }> {
+  const token = getActiveAccessToken();
+  const headers: HeadersInit = {};
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  const response = await fetch(
+    `${getApiBaseUrl()}/api/v1/hospitals/patients/${encodeURIComponent(
+      patientId
+    )}/reports/${encodeURIComponent(reportId)}/file`,
+    { headers }
+  );
+  if (!response.ok) {
+    const errBody = await response.json().catch(() => null);
+    throw new ApiError(
+      response.status,
+      extractErrorDetail(errBody, "Unable to open attached medical record")
+    );
+  }
+  return {
+    blob: await response.blob(),
+    contentType:
+      response.headers.get("Content-Type") ?? "application/octet-stream",
+  };
 }

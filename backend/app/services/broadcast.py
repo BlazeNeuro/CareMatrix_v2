@@ -474,8 +474,9 @@ async def respond_to_request(
     request_id: UUID,
     payload: RespondRequestPayload,
     dispatcher: NotificationDispatcher,
+    scheduler: ExpansionScheduler | None = None,
 ) -> RequestResponse:
-    """Record an accept or decline response with row-level lock and idempotency."""
+    """Record or edit an accept/decline response with row-level lock and idempotency."""
     req = (
         await session.execute(
             select(Request).where(Request.id == request_id).with_for_update()
@@ -501,14 +502,84 @@ async def respond_to_request(
         )
     ).scalar_one_or_none()
 
+    now = datetime.now(UTC)
+
     if req.status != RequestStatus.OPEN:
         if (
             req.status == RequestStatus.ACCEPTED
-            and payload.status == ResponseStatus.ACCEPTED
             and existing_response is not None
             and existing_response.status == ResponseStatus.ACCEPTED
         ):
-            # Idempotent retry from the winning hospital.
+            if payload.status == ResponseStatus.ACCEPTED:
+                if (
+                    existing_response.eta_minutes == payload.eta_minutes
+                    and existing_response.note == payload.note
+                ):
+                    return existing_response
+                existing_response.eta_minutes = payload.eta_minutes
+                existing_response.note = payload.note
+                existing_response.responded_at = now
+                await record_audit_event(
+                    session,
+                    entity_type="request",
+                    entity_id=req.id,
+                    event_type=AuditEventType.ACCEPTED,
+                    payload={
+                        "responding_hospital_id": str(responder.id),
+                        "eta_minutes": existing_response.eta_minutes,
+                        "updated": True,
+                    },
+                )
+                await session.commit()
+                await session.refresh(existing_response)
+                return existing_response
+
+            # Accepting hospital changed its mind -> revert request to OPEN.
+            existing_response.status = ResponseStatus.DECLINED
+            existing_response.eta_minutes = None
+            existing_response.note = payload.note
+            existing_response.responded_at = now
+            req.status = RequestStatus.OPEN
+            await record_audit_event(
+                session,
+                entity_type="request",
+                entity_id=req.id,
+                event_type=AuditEventType.DECLINED,
+                payload={
+                    "responding_hospital_id": str(responder.id),
+                    "note": existing_response.note,
+                    "reverted_from_accepted": True,
+                },
+            )
+            requester = await session.get(Hospital, req.hospital_id)
+            await session.commit()
+            await session.refresh(existing_response)
+
+            if scheduler is not None:
+                scheduler.schedule_expansion(
+                    request_id=req.id,
+                    expected_radius_km=req.current_radius_km,
+                    countdown_seconds=get_timeout_seconds(req.urgency),
+                )
+            if requester is not None:
+                await dispatcher.dispatch_hospital_alert(
+                    hospital_id=requester.id,
+                    phone_contact=requester.contact,
+                    payload=NotificationPayload(
+                        event_type="request_reopened",
+                        request_id=req.id,
+                        hospital_id=requester.id,
+                        resource_type=req.resource_type.value,
+                        resource_name=req.resource_name,
+                        quantity=req.quantity,
+                        urgency=req.urgency.value,
+                        current_radius_km=req.current_radius_km,
+                        message=(
+                            f"{responder.name} withdrew acceptance for {req.quantity}x "
+                            f"{req.resource_name}; request is open again."
+                        ),
+                    ),
+                )
             return existing_response
 
         if req.status == RequestStatus.ACCEPTED and payload.status == ResponseStatus.ACCEPTED:
@@ -517,10 +588,12 @@ async def respond_to_request(
         raise ConflictError(f"Cannot respond to request in status '{req.status.value}'.")
 
     if existing_response is not None and existing_response.status == payload.status:
-        # Idempotent retry for identical decline.
+        if payload.status == ResponseStatus.DECLINED and payload.note != existing_response.note:
+            existing_response.note = payload.note
+            existing_response.responded_at = now
+            await session.commit()
+            await session.refresh(existing_response)
         return existing_response
-
-    now = datetime.now(UTC)
     if existing_response is not None:
         existing_response.status = payload.status
         existing_response.eta_minutes = (

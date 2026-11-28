@@ -148,6 +148,14 @@ fun LoginScreen(
             modifier = Modifier.fillMaxWidth(),
         )
 
+        OutlinedTextField(
+            value = state.baseUrl,
+            onValueChange = viewModel::updateBaseUrl,
+            label = { Text("API Server URL (USB: http://127.0.0.1:8000/)") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
         Button(
             onClick = viewModel::submitLogin,
             enabled = !state.isLoading,

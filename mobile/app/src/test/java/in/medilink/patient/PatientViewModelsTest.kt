@@ -9,9 +9,12 @@ import `in`.medilink.patient.data.local.ConsentEntity
 import `in`.medilink.patient.data.local.PatientProfileEntity
 import `in`.medilink.patient.data.local.ReportEntity
 import `in`.medilink.patient.data.prefs.PatientPreferences
+import `in`.medilink.patient.data.remote.PatientLinkRequestDto
+import `in`.medilink.patient.data.repository.PatientLoginResult
 import `in`.medilink.patient.data.repository.PatientRepository
 import `in`.medilink.patient.ui.auth.LoginViewModel
 import `in`.medilink.patient.ui.consents.ConsentViewModel
+import `in`.medilink.patient.ui.navigation.LinkRequestsViewModel
 import `in`.medilink.patient.ui.reports.ReportsViewModel
 import `in`.medilink.patient.ui.request.ActiveRequestViewModel
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +31,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -94,26 +98,33 @@ private class FakePatientRepository : PatientRepository {
     val acceptedFlow = MutableStateFlow<List<AcceptedHospitalEntity>>(emptyList())
     val reportsFlow = MutableStateFlow<List<ReportEntity>>(emptyList())
     val consentsFlow = MutableStateFlow<List<ConsentEntity>>(emptyList())
+    val pendingLinks = mutableListOf<PatientLinkRequestDto>()
 
     var failNetwork: Boolean = false
     var refreshCalls: Int = 0
+    var lastRespondedAccept: Boolean? = null
 
     override suspend fun loginWithOtp(
         phone: String,
         otp: String,
         name: String?,
         abhaId: String?,
-    ): Result<PatientProfileEntity> {
+    ): Result<PatientLoginResult> {
         if (otp != "123456") {
             return Result.failure(IllegalArgumentException("Invalid OTP"))
         }
+        val profile = PatientProfileEntity(
+            id = "pat-1",
+            name = name ?: "Rohan Verma",
+            phone = phone,
+            abhaId = abhaId,
+            keycloakSub = "kc-pat-1",
+        )
         return Result.success(
-            PatientProfileEntity(
-                id = "pat-1",
-                name = name ?: "Rohan Verma",
-                phone = phone,
-                abhaId = abhaId,
-                keycloakSub = "kc-pat-1",
+            PatientLoginResult(
+                profile = profile,
+                uid = "4829103847",
+                accessToken = "pat-jwt-token",
             )
         )
     }
@@ -187,10 +198,18 @@ private class FakePatientRepository : PatientRepository {
                 reportDate = "2026-11-25T10:00:00Z",
                 s3Region = "ap-south-1",
                 sha256Hash = "abcd1234",
+                contentType = "application/pdf",
+                originalFilename = "cbc_panel.pdf",
+                fileSizeBytes = 12,
             )
         )
         return Result.success(Unit)
     }
+
+    override suspend fun downloadReportAttachment(
+        reportId: String,
+        patientId: String,
+    ): Result<ByteArray> = Result.success("%PDF-1.4 ok".toByteArray())
 
     override fun observeConsents(patientId: String): Flow<List<ConsentEntity>> =
         consentsFlow.map { list -> list.filter { it.patientId == patientId } }
@@ -220,6 +239,27 @@ private class FakePatientRepository : PatientRepository {
         }
         return Result.success(Unit)
     }
+
+    override suspend fun getPendingLinkRequests(patientId: String): Result<List<PatientLinkRequestDto>> {
+        if (failNetwork) return Result.failure(RuntimeException("Offline"))
+        return Result.success(pendingLinks.toList())
+    }
+
+    override suspend fun respondToLinkRequest(
+        linkId: String,
+        accept: Boolean,
+        patientId: String,
+    ): Result<PatientLinkRequestDto> {
+        lastRespondedAccept = accept
+        val item = pendingLinks.first { it.id == linkId }
+        pendingLinks.removeAll { it.id == linkId }
+        return Result.success(
+            item.copy(
+                status = if (accept) "confirmed" else "rejected",
+                patientId = patientId,
+            )
+        )
+    }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -243,6 +283,8 @@ class PatientViewModelsTest {
 
         assertTrue(vm.uiState.value.signedIn)
         assertEquals("pat-1", prefs.state.value.patientId)
+        assertEquals("4829103847", prefs.state.value.patientUid)
+        assertEquals("pat-jwt-token", prefs.state.value.accessToken)
     }
 
     @Test
@@ -320,6 +362,7 @@ class PatientViewModelsTest {
         testScheduler.runCurrent()
         assertTrue(vm.uiState.value.isOfflineFallback)
         assertEquals(1, vm.uiState.value.acceptedHospitals.size)
+        vm.stopPolling()
     }
 
     @Test
@@ -333,7 +376,10 @@ class PatientViewModelsTest {
         advanceUntilIdle()
         assertEquals(1, reportsVm.uiState.value.reports.size)
         reportsVm.selectReport(reportsVm.uiState.value.reports[0])
+        advanceUntilIdle()
         assertNotNull(reportsVm.uiState.value.selectedReport)
+        assertNotNull(reportsVm.uiState.value.attachmentBytes)
+        assertEquals("rep-1", reportsVm.uiState.value.attachmentReportId)
 
         val consentVm = ConsentViewModel(repo, prefs)
         advanceUntilIdle()
@@ -344,5 +390,49 @@ class PatientViewModelsTest {
         advanceUntilIdle()
         assertEquals("revoked", consentVm.uiState.value.consents[0].status)
         assertFalse(consentVm.uiState.value.consents.isEmpty())
+    }
+
+    @Test
+    fun linkRequestsViewModel_pollsAndConfirmsHospitalLink() = runTest {
+        val prefs = fakePreferences().apply {
+            saveSession(
+                patientId = "pat-1",
+                name = "Rohan Verma",
+                phone = "+919810000001",
+                patientUid = "4829103847",
+                accessToken = "pat-jwt-token",
+            )
+        }
+        val repo = FakePatientRepository().apply {
+            pendingLinks.add(
+                PatientLinkRequestDto(
+                    id = "link-1",
+                    hospitalId = "hosp-1",
+                    hospitalName = "AIIMS Delhi",
+                    patientUid = "4829103847",
+                    status = "pending",
+                    patientId = "pat-1",
+                    patientName = "Rohan Verma",
+                    consentId = null,
+                    createdAt = "2026-11-28T12:00:00Z",
+                    expiresAt = "2026-11-28T12:15:00Z",
+                    respondedAt = null,
+                )
+            )
+        }
+
+        val vm = LinkRequestsViewModel(repo, prefs)
+        vm.refreshPendingLinks()
+        advanceUntilIdle()
+
+        assertNotNull(vm.uiState.value.pendingLink)
+        assertEquals("AIIMS Delhi", vm.uiState.value.pendingLink?.hospitalName)
+
+        vm.respond(accept = true)
+        advanceUntilIdle()
+
+        assertEquals(true, repo.lastRespondedAccept)
+        assertNull(vm.uiState.value.pendingLink)
+        assertTrue(vm.uiState.value.statusMessage?.contains("Linked with AIIMS Delhi") == true)
     }
 }

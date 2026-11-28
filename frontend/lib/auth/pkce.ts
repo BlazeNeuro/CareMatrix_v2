@@ -35,9 +35,26 @@ const ACCESS_TOKEN_STORAGE_KEY = "medilink.oauth.access_token.v1";
 let inMemoryAccessToken: string | null = null;
 
 export function getKeycloakBaseUrl(): string {
-  return (
+  const configured = (
     process.env.NEXT_PUBLIC_KEYCLOAK_URL ?? "http://localhost:8080"
   ).replace(/\/+$/, "");
+  if (typeof window !== "undefined") {
+    try {
+      const parsed = new URL(configured);
+      const currentHost = window.location.hostname;
+      if (
+        currentHost &&
+        (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1") &&
+        parsed.hostname !== currentHost
+      ) {
+        parsed.hostname = currentHost;
+        return parsed.toString().replace(/\/+$/, "");
+      }
+    } catch {
+      // Ignore invalid URL
+    }
+  }
+  return configured;
 }
 
 export function getKeycloakHospitalsRealm(): string {

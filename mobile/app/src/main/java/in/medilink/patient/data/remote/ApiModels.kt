@@ -11,10 +11,12 @@ data class PatientOtpLoginRequest(
 
 data class PatientProfileDto(
     val id: String,
+    val uid: String = "",
     val name: String,
     val phone: String,
     @SerializedName("abha_id") val abhaId: String?,
     @SerializedName("keycloak_sub") val keycloakSub: String,
+    @SerializedName("access_token") val accessToken: String? = null,
 )
 
 data class AcceptedHospitalDto(
@@ -68,6 +70,9 @@ data class PatientReportDto(
     @SerializedName("report_date") val reportDate: String,
     @SerializedName("s3_region") val s3Region: String,
     @SerializedName("sha256_hash") val sha256Hash: String,
+    @SerializedName("content_type") val contentType: String? = null,
+    @SerializedName("original_filename") val originalFilename: String? = null,
+    @SerializedName("file_size_bytes") val fileSizeBytes: Int? = null,
 )
 
 data class PatientConsentDto(
@@ -82,4 +87,22 @@ data class PatientConsentDto(
     @SerializedName("granted_at") val grantedAt: String,
     @SerializedName("expires_at") val expiresAt: String,
     @SerializedName("revoked_at") val revokedAt: String?,
+)
+
+data class PatientLinkRequestDto(
+    val id: String,
+    @SerializedName("hospital_id") val hospitalId: String,
+    @SerializedName("hospital_name") val hospitalName: String,
+    @SerializedName("patient_uid") val patientUid: String,
+    val status: String,
+    @SerializedName("patient_id") val patientId: String?,
+    @SerializedName("patient_name") val patientName: String?,
+    @SerializedName("consent_id") val consentId: String?,
+    @SerializedName("created_at") val createdAt: String,
+    @SerializedName("expires_at") val expiresAt: String,
+    @SerializedName("responded_at") val respondedAt: String?,
+)
+
+data class RespondLinkRequestBody(
+    val action: String,
 )

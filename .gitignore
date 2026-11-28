@@ -51,3 +51,5 @@ celerybeat-schedule*
 .idea/
 .DS_Store
 .neon
+.vercel
+backend/.local_reports/

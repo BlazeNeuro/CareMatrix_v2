@@ -7,6 +7,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.patient_consent import ConsentStatus
+from app.models.patient_link_request import LinkRequestStatus
 from app.models.request import RequestStatus, RequestUrgency, ResourceType
 
 
@@ -25,10 +26,12 @@ class PatientProfileOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
+    uid: str
     name: str
     phone: str
     abha_id: str | None
     keycloak_sub: str
+    access_token: str | None = None
 
 
 class PatientAcceptedHospitalOut(BaseModel):
@@ -109,6 +112,9 @@ class PatientReportOut(BaseModel):
     report_date: datetime
     s3_region: str
     sha256_hash: str
+    content_type: str | None = None
+    original_filename: str | None = None
+    file_size_bytes: int | None = None
 
 
 class EncryptedReportOut(PatientReportOut):
@@ -168,6 +174,63 @@ class PatientConsentOut(BaseModel):
     hospital_id: UUID
     hospital_name: str
     request_id: UUID | None
+    purpose: str
+    scope: str
+    status: ConsentStatus
+    granted_at: datetime
+    expires_at: datetime
+    revoked_at: datetime | None = None
+
+
+class HospitalLinkRequestPayload(BaseModel):
+    """Hospital staff payload to link a patient by their 10-digit UID."""
+
+    patient_uid: str = Field(pattern=r"^\d{10}$")
+
+
+class PatientLinkRequestOut(BaseModel):
+    """Status and metadata of a hospital-to-patient link confirmation request."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    hospital_id: UUID
+    hospital_name: str
+    patient_uid: str
+    status: LinkRequestStatus
+    patient_id: UUID | None = None
+    patient_name: str | None = None
+    consent_id: UUID | None = None
+    created_at: datetime
+    expires_at: datetime
+    responded_at: datetime | None = None
+
+
+class RespondLinkRequestPayload(BaseModel):
+    """Patient decision on a hospital link confirmation popup."""
+
+    action: Literal["confirm", "reject"]
+
+
+class HospitalAddReportPayload(BaseModel):
+    """Hospital clinical report creation payload for a linked patient."""
+
+    fhir_resource_type: str = Field(default="DiagnosticReport", min_length=2, max_length=64)
+    title: str = Field(min_length=2, max_length=255)
+    summary: str = Field(min_length=2, max_length=4000)
+    report_date: datetime | None = None
+
+
+class HospitalConsentOut(BaseModel):
+    """Hospital-scoped view of DPDP consents granted to the authenticated hospital."""
+
+    id: UUID
+    patient_id: UUID
+    patient_uid: str | None = None
+    patient_name: str | None = None
+    hospital_id: UUID
+    hospital_name: str
+    request_id: UUID | None = None
     purpose: str
     scope: str
     status: ConsentStatus

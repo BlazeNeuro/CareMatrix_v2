@@ -27,6 +27,10 @@ async def test_hospital_register_then_raise_request_and_dev_login(
 ) -> None:
     """Registering a hospital issues a scoped JWT that can immediately raise a request."""
     await db_session.execute(text("DELETE FROM audit_events"))
+    await db_session.execute(text("DELETE FROM fhir_resources"))
+    await db_session.execute(text("DELETE FROM patient_reports"))
+    await db_session.execute(text("DELETE FROM patient_link_requests"))
+    await db_session.execute(text("DELETE FROM patient_consents"))
     await db_session.execute(text("DELETE FROM request_notifications"))
     await db_session.execute(text("DELETE FROM request_responses"))
     await db_session.execute(text("DELETE FROM requests"))

@@ -230,4 +230,60 @@ describe("Hospital Dashboard UI components and flows", () => {
     expect(screen.getByText("4x Cisplatin 50mg")).toBeInTheDocument();
     expect(screen.queryByText("2x O-Negative RBC")).not.toBeInTheDocument();
   });
+
+  it("allows editing a declined decision without forcing acceptance", async () => {
+    vi.spyOn(apiClient, "fetchRequests").mockResolvedValue([
+      {
+        id: "req-200",
+        hospital_id: "hosp-2",
+        hospital_name: "Max Saket",
+        resource_type: "medicine",
+        resource_name: "Paclitaxel 100mg",
+        quantity: 2,
+        urgency: "medium",
+        status: "open",
+        current_radius_km: 5,
+        created_at: "2026-11-28T10:00:00Z",
+        expires_at: "2026-11-28T13:00:00Z",
+        distance_km: 2.1,
+        response_count: 1,
+        my_response_status: "declined",
+        my_eta_minutes: null,
+        my_response_note: "Out of stock",
+      },
+    ]);
+
+    const respondSpy = vi
+      .spyOn(apiClient, "respondToRequest")
+      .mockResolvedValue({
+        id: "resp-1",
+        request_id: "req-200",
+        responding_hospital_id: "hosp-1",
+        status: "declined",
+        eta_minutes: null,
+        note: "Restocking tomorrow",
+        responded_at: "2026-11-28T10:05:00Z",
+      });
+
+    render(<DashboardPage />);
+
+    await screen.findByText("2x Paclitaxel 100mg");
+    expect(screen.getByText(/DECLINED/i)).toBeInTheDocument();
+    expect(screen.getByText(/Out of stock/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Edit Decision/i }));
+    fireEvent.change(screen.getByLabelText(/Note \(optional\)/i), {
+      target: { value: "Restocking tomorrow" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Decline/i }));
+
+    await waitFor(() => {
+      expect(respondSpy).toHaveBeenCalledWith("req-200", {
+        responding_hospital_id: "hosp-1",
+        status: "declined",
+        eta_minutes: null,
+        note: "Restocking tomorrow",
+      });
+    });
+  });
 });

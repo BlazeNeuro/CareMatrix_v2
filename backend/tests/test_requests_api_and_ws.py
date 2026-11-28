@@ -32,6 +32,10 @@ async def test_requests_rest_endpoints_lifecycle(
 ) -> None:
     """Exercise POST /requests, GET /requests/{id}, /respond, and /close with JWTs."""
     await db_session.execute(text("DELETE FROM audit_events"))
+    await db_session.execute(text("DELETE FROM fhir_resources"))
+    await db_session.execute(text("DELETE FROM patient_reports"))
+    await db_session.execute(text("DELETE FROM patient_link_requests"))
+    await db_session.execute(text("DELETE FROM patient_consents"))
     await db_session.execute(text("DELETE FROM request_notifications"))
     await db_session.execute(text("DELETE FROM request_responses"))
     await db_session.execute(text("DELETE FROM requests"))

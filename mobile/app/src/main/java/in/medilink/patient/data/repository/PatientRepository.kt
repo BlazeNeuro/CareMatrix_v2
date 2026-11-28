@@ -11,10 +11,20 @@ import `in`.medilink.patient.data.local.ReportDao
 import `in`.medilink.patient.data.local.ReportEntity
 import `in`.medilink.patient.data.remote.ChooseHospitalRequest
 import `in`.medilink.patient.data.remote.MediLinkApi
+import `in`.medilink.patient.data.remote.PatientLinkRequestDto
 import `in`.medilink.patient.data.remote.PatientOtpLoginRequest
+import `in`.medilink.patient.data.remote.RespondLinkRequestBody
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
+
+data class PatientLoginResult(
+    val profile: PatientProfileEntity,
+    val uid: String,
+    val accessToken: String?,
+)
 
 data class ActiveRequestSnapshot(
     val meta: ActiveRequestEntity?,
@@ -27,7 +37,7 @@ interface PatientRepository {
         otp: String,
         name: String?,
         abhaId: String?,
-    ): Result<PatientProfileEntity>
+    ): Result<PatientLoginResult>
 
     fun observeRequestMeta(requestId: String): Flow<ActiveRequestEntity?>
     fun observeAcceptedHospitals(requestId: String): Flow<List<AcceptedHospitalEntity>>
@@ -41,10 +51,18 @@ interface PatientRepository {
     fun observeReports(patientId: String): Flow<List<ReportEntity>>
     fun observeReportById(reportId: String): Flow<ReportEntity?>
     suspend fun refreshReports(patientId: String): Result<Unit>
+    suspend fun downloadReportAttachment(reportId: String, patientId: String): Result<ByteArray>
 
     fun observeConsents(patientId: String): Flow<List<ConsentEntity>>
     suspend fun refreshConsents(patientId: String): Result<Unit>
     suspend fun revokeConsent(consentId: String, patientId: String): Result<Unit>
+
+    suspend fun getPendingLinkRequests(patientId: String): Result<List<PatientLinkRequestDto>>
+    suspend fun respondToLinkRequest(
+        linkId: String,
+        accept: Boolean,
+        patientId: String,
+    ): Result<PatientLinkRequestDto>
 }
 
 @Singleton
@@ -61,7 +79,7 @@ class OfflineFirstPatientRepository @Inject constructor(
         otp: String,
         name: String?,
         abhaId: String?,
-    ): Result<PatientProfileEntity> = runCatching {
+    ): Result<PatientLoginResult> = runCatching {
         val dto = api.loginWithOtp(
             PatientOtpLoginRequest(
                 phone = phone.trim(),
@@ -78,7 +96,11 @@ class OfflineFirstPatientRepository @Inject constructor(
             keycloakSub = dto.keycloakSub,
         )
         patientDao.upsertProfile(entity)
-        entity
+        PatientLoginResult(
+            profile = entity,
+            uid = dto.uid,
+            accessToken = dto.accessToken,
+        )
     }
 
     override fun observeRequestMeta(requestId: String): Flow<ActiveRequestEntity?> =
@@ -156,9 +178,23 @@ class OfflineFirstPatientRepository @Inject constructor(
                 reportDate = it.reportDate,
                 s3Region = it.s3Region,
                 sha256Hash = it.sha256Hash,
+                contentType = it.contentType,
+                originalFilename = it.originalFilename,
+                fileSizeBytes = it.fileSizeBytes,
             )
         }
         reportDao.upsertReports(entities)
+    }
+
+    override suspend fun downloadReportAttachment(
+        reportId: String,
+        patientId: String,
+    ): Result<ByteArray> = runCatching {
+        withContext(Dispatchers.IO) {
+            api.downloadReportAttachment(reportId = reportId, patientId = patientId).use { body ->
+                body.bytes()
+            }
+        }
     }
 
     override fun observeConsents(patientId: String): Flow<List<ConsentEntity>> =
@@ -205,4 +241,25 @@ class OfflineFirstPatientRepository @Inject constructor(
                 )
             )
         }
+
+    override suspend fun getPendingLinkRequests(patientId: String): Result<List<PatientLinkRequestDto>> =
+        runCatching {
+            api.getPendingLinkRequests(patientId = patientId)
+        }
+
+    override suspend fun respondToLinkRequest(
+        linkId: String,
+        accept: Boolean,
+        patientId: String,
+    ): Result<PatientLinkRequestDto> = runCatching {
+        val dto = api.respondToLinkRequest(
+            linkId = linkId,
+            body = RespondLinkRequestBody(action = if (accept) "confirm" else "reject"),
+        )
+        if (accept) {
+            runCatching { refreshConsents(patientId) }
+            runCatching { refreshReports(patientId) }
+        }
+        dto
+    }
 }

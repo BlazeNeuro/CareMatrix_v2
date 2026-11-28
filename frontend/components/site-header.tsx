@@ -20,6 +20,9 @@ function resolvePageTitle(pathname: string): string {
   if (pathname.startsWith("/requests/")) {
     return "Request Timeline & Radius Map"
   }
+  if (pathname.startsWith("/patients")) {
+    return "Patient Link & Medical Reports"
+  }
   if (pathname.startsWith("/history")) {
     return "Request History"
   }

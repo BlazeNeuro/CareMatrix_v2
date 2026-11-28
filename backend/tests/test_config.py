@@ -98,3 +98,20 @@ def test_neon_us_or_non_tls_storage_region_is_rejected() -> None:
             ABDM_BASE_URL="https://live.abdm.gov.in",
             CORS_ORIGINS=["https://dashboard.medilink.in"],
         )
+
+
+def test_cloud_deploy_normalizes_neon_url_redis_and_cors(monkeypatch) -> None:
+    """Neon postgresql://?sslmode=require and comma-separated CORS_ORIGINS parse cleanly."""
+    monkeypatch.setenv("CORS_ORIGINS", "https://carematrix-v2.vercel.app, http://localhost:3000")
+    settings = Settings(
+        APP_ENV="staging",
+        ALLOW_NEON_SINGAPORE_RESIDENCY=True,
+        DATABASE_URL="postgresql://neondb_owner:secret@ep-demo.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require",
+        REDIS_URL="redis://red-abc123:6379",
+    )
+    assert settings.DATABASE_URL == (
+        "postgresql+asyncpg://neondb_owner:secret@ep-demo.ap-southeast-1.aws.neon.tech/neondb?ssl=require"
+    )
+    assert settings.CELERY_BROKER_URL == "redis://red-abc123:6379"
+    assert settings.CELERY_RESULT_BACKEND == "redis://red-abc123:6379"
+    assert settings.CORS_ORIGINS == ["https://carematrix-v2.vercel.app", "http://localhost:3000"]

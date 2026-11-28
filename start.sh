@@ -216,13 +216,23 @@ wait_for_http() {
 wait_for_http "FastAPI Backend" "http://localhost:8000/health" "$BACKEND_DIR/uvicorn.log" 60
 wait_for_http "Next.js Frontend" "http://localhost:3000" "$FRONTEND_DIR/next-dev.log" 90
 
+LOCAL_IP="$(hostname -I 2>/dev/null | tr ' ' '\n' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' | grep -v '^127\.' | head -n 1 || true)"
+
 echo ""
 echo "============================================================"
 echo "  MediLink (CareMatrix_v2) is running!"
 echo "============================================================"
-echo "  Frontend Dashboard : http://localhost:3000"
+echo "  Local Site         : http://localhost:3000"
+echo "  Loopback Address   : http://127.0.0.1:3000"
+if [ -n "$LOCAL_IP" ]; then
+  echo "  Network (LAN) Site : http://${LOCAL_IP}:3000"
+fi
+echo "  Register Hospital  : http://localhost:3000/register"
 echo "  Backend API Docs   : http://localhost:8000/docs"
 echo "  Backend Health     : http://localhost:8000/health"
+if [ -n "$LOCAL_IP" ]; then
+  echo "  Network API Docs   : http://${LOCAL_IP}:8000/docs"
+fi
 if [ "$START_FULL" = true ]; then
   echo "  Keycloak           : http://localhost:8080"
   echo "  LocalStack S3/KMS  : http://localhost:4566"

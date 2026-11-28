@@ -13,6 +13,7 @@ import {
   PlusCircleIcon,
   ShieldCheckIcon,
   UserPlusIcon,
+  UsersIcon,
 } from "lucide-react"
 
 import { NavMain } from "@/components/nav-main"
@@ -40,6 +41,11 @@ const NAV_MAIN = [
     title: "New Request",
     url: "/requests/new",
     icon: <PlusCircleIcon />,
+  },
+  {
+    title: "Patients",
+    url: "/patients",
+    icon: <UsersIcon />,
   },
   {
     title: "Request History",

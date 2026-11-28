@@ -94,6 +94,11 @@ async def test_schema_tables_and_gist_index_exist(db_session: AsyncSession) -> N
 async def test_postgis_hospitals_within_x_km_query(db_session: AsyncSession) -> None:
     """Prove PostGIS ST_DWithin finds hospitals within X km sorted by geodesic distance."""
     # Clear any seeded hospitals inside this rolled-back test transaction for exact counts.
+    await db_session.execute(text("DELETE FROM fhir_resources"))
+    await db_session.execute(text("DELETE FROM patient_reports"))
+    await db_session.execute(text("DELETE FROM patient_link_requests"))
+    await db_session.execute(text("DELETE FROM patient_consents"))
+    await db_session.execute(text("DELETE FROM request_notifications"))
     await db_session.execute(text("DELETE FROM request_responses"))
     await db_session.execute(text("DELETE FROM requests"))
     await db_session.execute(text("DELETE FROM hospital_users"))

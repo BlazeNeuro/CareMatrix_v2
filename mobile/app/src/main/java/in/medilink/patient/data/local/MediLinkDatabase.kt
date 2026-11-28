@@ -11,7 +11,7 @@ import androidx.room.RoomDatabase
         ReportEntity::class,
         ConsentEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class MediLinkDatabase : RoomDatabase() {

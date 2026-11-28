@@ -2,6 +2,7 @@ package `in`.medilink.patient.data.prefs
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Build
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,6 +17,7 @@ enum class AppLanguage(val code: String) {
 
 data class PatientSessionState(
     val patientId: String? = null,
+    val patientUid: String? = null,
     val patientName: String? = null,
     val phone: String? = null,
     val accessToken: String? = null,
@@ -25,7 +27,21 @@ data class PatientSessionState(
     val pollingSeconds: Int = 5,
 ) {
     companion object {
-        const val DEFAULT_BASE_URL = "http://10.0.2.2:8000/"
+        const val DEFAULT_BASE_URL = "http://127.0.0.1:8000/"
+
+        fun defaultBaseUrlForDevice(): String {
+            val fingerprint = Build.FINGERPRINT ?: ""
+            val model = Build.MODEL ?: ""
+            val product = Build.PRODUCT ?: ""
+            val isEmulator = fingerprint.startsWith("generic") ||
+                fingerprint.startsWith("unknown") ||
+                model.contains("google_sdk") ||
+                model.contains("Emulator") ||
+                model.contains("Android SDK built for x86") ||
+                product.contains("sdk") ||
+                product.contains("emulator")
+            return if (isEmulator) "http://10.0.2.2:8000/" else DEFAULT_BASE_URL
+        }
     }
 }
 
@@ -44,29 +60,44 @@ class PatientPreferences internal constructor(
     private fun loadInitial(): PatientSessionState {
         val langCode = prefs.getString(KEY_LANGUAGE, AppLanguage.ENGLISH.code)
         val lang = AppLanguage.entries.firstOrNull { it.code == langCode } ?: AppLanguage.ENGLISH
+        val defaultUrl = PatientSessionState.defaultBaseUrlForDevice()
         return PatientSessionState(
             patientId = prefs.getString(KEY_PATIENT_ID, null),
+            patientUid = prefs.getString(KEY_PATIENT_UID, null),
             patientName = prefs.getString(KEY_PATIENT_NAME, null),
             phone = prefs.getString(KEY_PHONE, null),
             accessToken = prefs.getString(KEY_ACCESS_TOKEN, null),
             activeRequestId = prefs.getString(KEY_ACTIVE_REQUEST_ID, "") ?: "",
             language = lang,
-            baseUrl = prefs.getString(KEY_BASE_URL, PatientSessionState.DEFAULT_BASE_URL)
-                ?: PatientSessionState.DEFAULT_BASE_URL,
+            baseUrl = prefs.getString(KEY_BASE_URL, defaultUrl) ?: defaultUrl,
             pollingSeconds = prefs.getInt(KEY_POLLING_SECONDS, 5),
         )
     }
 
-    fun saveSession(patientId: String, name: String, phone: String) {
-        prefs.edit()
+    fun saveSession(
+        patientId: String,
+        name: String,
+        phone: String,
+        patientUid: String? = null,
+        accessToken: String? = null,
+    ) {
+        val editor = prefs.edit()
             .putString(KEY_PATIENT_ID, patientId)
             .putString(KEY_PATIENT_NAME, name)
             .putString(KEY_PHONE, phone)
-            .apply()
+        if (!patientUid.isNullOrBlank()) {
+            editor.putString(KEY_PATIENT_UID, patientUid)
+        }
+        if (!accessToken.isNullOrBlank()) {
+            editor.putString(KEY_ACCESS_TOKEN, accessToken)
+        }
+        editor.apply()
         _state.value = _state.value.copy(
             patientId = patientId,
+            patientUid = patientUid?.takeIf { it.isNotBlank() } ?: _state.value.patientUid,
             patientName = name,
             phone = phone,
+            accessToken = accessToken?.takeIf { it.isNotBlank() } ?: _state.value.accessToken,
         )
     }
 
@@ -141,20 +172,28 @@ class PatientPreferences internal constructor(
     fun signOut() {
         prefs.edit()
             .remove(KEY_PATIENT_ID)
+            .remove(KEY_PATIENT_UID)
             .remove(KEY_PATIENT_NAME)
             .remove(KEY_PHONE)
             .remove(KEY_ACCESS_TOKEN)
             .apply()
         _state.value = _state.value.copy(
             patientId = null,
+            patientUid = null,
             patientName = null,
             phone = null,
             accessToken = null,
         )
     }
 
+    fun expireAccessToken() {
+        prefs.edit().remove(KEY_ACCESS_TOKEN).apply()
+        _state.value = _state.value.copy(accessToken = null)
+    }
+
     private companion object {
         const val KEY_PATIENT_ID = "patient_id"
+        const val KEY_PATIENT_UID = "patient_uid"
         const val KEY_PATIENT_NAME = "patient_name"
         const val KEY_PHONE = "phone"
         const val KEY_ACCESS_TOKEN = "access_token"

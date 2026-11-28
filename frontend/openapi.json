@@ -400,6 +400,388 @@
         }
       }
     },
+    "/api/v1/hospitals/patients/link-request": {
+      "post": {
+        "tags": [
+          "hospitals"
+        ],
+        "summary": "Create Patient Link Request",
+        "description": "Initiate or reuse a hospital-to-patient link confirmation via 10-digit patient UID.",
+        "operationId": "create_patient_link_request_api_v1_hospitals_patients_link_request_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HospitalLinkRequestPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientLinkRequestOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/hospitals/patients/links/{link_id}": {
+      "get": {
+        "tags": [
+          "hospitals"
+        ],
+        "summary": "Get Patient Link Status",
+        "description": "Poll confirmation status for a hospital-initiated patient link request.",
+        "operationId": "get_patient_link_status_api_v1_hospitals_patients_links__link_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "link_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Link Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientLinkRequestOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hospitals/patients/{patient_id}/reports": {
+      "get": {
+        "tags": [
+          "hospitals"
+        ],
+        "summary": "List Linked Patient Reports",
+        "description": "List medical reports for a patient who has granted active link consent.",
+        "operationId": "list_linked_patient_reports_api_v1_hospitals_patients__patient_id__reports_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PatientReportOut"
+                  },
+                  "title": "Response List Linked Patient Reports Api V1 Hospitals Patients  Patient Id  Reports Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "hospitals"
+        ],
+        "summary": "Add Linked Patient Report",
+        "description": "Create a clinical report and FHIR DocumentReference for a consented patient.",
+        "operationId": "add_linked_patient_report_api_v1_hospitals_patients__patient_id__reports_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HospitalAddReportPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientReportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hospitals/patients/{patient_id}/reports/upload": {
+      "post": {
+        "tags": [
+          "hospitals"
+        ],
+        "summary": "Upload Linked Patient Report File",
+        "description": "Attach a patient medical record file (drag-and-drop) under active DPDP consent.",
+        "operationId": "upload_linked_patient_report_file_api_v1_hospitals_patients__patient_id__reports_upload_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_linked_patient_report_file_api_v1_hospitals_patients__patient_id__reports_upload_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientReportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hospitals/patients/{patient_id}/reports/{report_id}/file": {
+      "get": {
+        "tags": [
+          "hospitals"
+        ],
+        "summary": "Download Linked Patient Report File",
+        "description": "Download or preview an attached patient medical record under active DPDP consent.",
+        "operationId": "download_linked_patient_report_file_api_v1_hospitals_patients__patient_id__reports__report_id__file_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Patient Id"
+            }
+          },
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hospitals/consents": {
+      "get": {
+        "tags": [
+          "hospitals"
+        ],
+        "summary": "List Hospital Consents",
+        "description": "List DPDP consent grants issued to the authenticated hospital.",
+        "operationId": "list_hospital_consents_api_v1_hospitals_consents_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_uid",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{10}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Patient Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HospitalConsentOut"
+                  },
+                  "title": "Response List Hospital Consents Api V1 Hospitals Consents Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/requests": {
       "get": {
         "tags": [
@@ -654,7 +1036,7 @@
           "requests"
         ],
         "summary": "Respond Request Endpoint",
-        "description": "Accept or decline an open resource request with ETA.",
+        "description": "Accept, decline, or edit a hospital's response (with ETA/note).",
         "operationId": "respond_request_endpoint_api_v1_requests__request_id__respond_post",
         "security": [
           {
@@ -1014,6 +1396,70 @@
         }
       }
     },
+    "/api/v1/patient/reports/{report_id}/file": {
+      "get": {
+        "tags": [
+          "patient"
+        ],
+        "summary": "Download Patient Report Attachment",
+        "description": "Download an attached PDF or image medical report for the owning patient.",
+        "operationId": "download_patient_report_attachment_api_v1_patient_reports__report_id__file_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Id"
+            }
+          },
+          {
+            "name": "patient_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/patient/reports/{report_id}": {
       "get": {
         "tags": [
@@ -1270,6 +1716,125 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PatientConsentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patient/links/pending": {
+      "get": {
+        "tags": [
+          "patient"
+        ],
+        "summary": "List Pending Link Requests",
+        "description": "List pending hospital link requests awaiting patient confirmation popup.",
+        "operationId": "list_pending_link_requests_api_v1_patient_links_pending_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PatientLinkRequestOut"
+                  },
+                  "title": "Response List Pending Link Requests Api V1 Patient Links Pending Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patient/links/{link_id}/respond": {
+      "post": {
+        "tags": [
+          "patient"
+        ],
+        "summary": "Respond To Link Request",
+        "description": "Confirm or reject a hospital link request from the patient's mobile device.",
+        "operationId": "respond_to_link_request_api_v1_patient_links__link_id__respond_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "link_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Link Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RespondLinkRequestPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientLinkRequestOut"
                 }
               }
             }
@@ -2749,6 +3314,41 @@
         ],
         "title": "Body_upload_encrypted_report_api_v1_reports_upload_post"
       },
+      "Body_upload_linked_patient_report_file_api_v1_hospitals_patients__patient_id__reports_upload_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "title": "File"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 2,
+            "title": "Title"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 2,
+            "title": "Summary"
+          },
+          "fhir_resource_type": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Fhir Resource Type",
+            "default": "DocumentReference"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "title",
+          "summary"
+        ],
+        "title": "Body_upload_linked_patient_report_file_api_v1_hospitals_patients__patient_id__reports_upload_post"
+      },
       "ChooseHospitalPayload": {
         "properties": {
           "patient_id": {
@@ -3500,29 +4100,6 @@
             "type": "string",
             "title": "Sha256 Hash"
           },
-          "s3_bucket": {
-            "type": "string",
-            "title": "S3 Bucket"
-          },
-          "s3_object_key": {
-            "type": "string",
-            "title": "S3 Object Key"
-          },
-          "encryption_alg": {
-            "type": "string",
-            "title": "Encryption Alg"
-          },
-          "kms_key_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Kms Key Id"
-          },
           "content_type": {
             "type": "string",
             "title": "Content Type"
@@ -3548,6 +4125,29 @@
               }
             ],
             "title": "File Size Bytes"
+          },
+          "s3_bucket": {
+            "type": "string",
+            "title": "S3 Bucket"
+          },
+          "s3_object_key": {
+            "type": "string",
+            "title": "S3 Object Key"
+          },
+          "encryption_alg": {
+            "type": "string",
+            "title": "Encryption Alg"
+          },
+          "kms_key_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kms Key Id"
           },
           "chain_tx_hash": {
             "anyOf": [
@@ -3585,10 +4185,10 @@
           "report_date",
           "s3_region",
           "sha256_hash",
+          "content_type",
           "s3_bucket",
           "s3_object_key",
-          "encryption_alg",
-          "content_type"
+          "encryption_alg"
         ],
         "title": "EncryptedReportOut",
         "description": "Extended encrypted report metadata including S3 & KMS envelope details."
@@ -3713,6 +4313,48 @@
         "title": "HealthResponse",
         "description": "Service health response verifying PostGIS and Redis reachability."
       },
+      "HospitalAddReportPayload": {
+        "properties": {
+          "fhir_resource_type": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Fhir Resource Type",
+            "default": "DiagnosticReport"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 2,
+            "title": "Title"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 2,
+            "title": "Summary"
+          },
+          "report_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "summary"
+        ],
+        "title": "HospitalAddReportPayload",
+        "description": "Hospital clinical report creation payload for a linked patient."
+      },
       "HospitalAuthResponse": {
         "properties": {
           "hospital": {
@@ -3746,6 +4388,110 @@
         "title": "HospitalAuthResponse",
         "description": "Authenticated hospital session returned after registration or dev login."
       },
+      "HospitalConsentOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "patient_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Id"
+          },
+          "patient_uid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Uid"
+          },
+          "patient_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Name"
+          },
+          "hospital_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Hospital Id"
+          },
+          "hospital_name": {
+            "type": "string",
+            "title": "Hospital Name"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "purpose": {
+            "type": "string",
+            "title": "Purpose"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ConsentStatus"
+          },
+          "granted_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Granted At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "patient_id",
+          "hospital_id",
+          "hospital_name",
+          "purpose",
+          "scope",
+          "status",
+          "granted_at",
+          "expires_at"
+        ],
+        "title": "HospitalConsentOut",
+        "description": "Hospital-scoped view of DPDP consents granted to the authenticated hospital."
+      },
       "HospitalDevLoginPayload": {
         "properties": {
           "hospital_id": {
@@ -3767,6 +4513,21 @@
         ],
         "title": "HospitalDevLoginPayload",
         "description": "Local development hospital staff sign-in payload."
+      },
+      "HospitalLinkRequestPayload": {
+        "properties": {
+          "patient_uid": {
+            "type": "string",
+            "pattern": "^\\d{10}$",
+            "title": "Patient Uid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "patient_uid"
+        ],
+        "title": "HospitalLinkRequestPayload",
+        "description": "Hospital staff payload to link a patient by their 10-digit UID."
       },
       "HospitalNearbyOut": {
         "properties": {
@@ -3942,6 +4703,17 @@
         ],
         "title": "HospitalRegisterPayload",
         "description": "Payload to register a hospital node and its initial admin account."
+      },
+      "LinkRequestStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "confirmed",
+          "rejected",
+          "expired"
+        ],
+        "title": "LinkRequestStatus",
+        "description": "Lifecycle states of a hospital link request sent to a patient's mobile app."
       },
       "NotifiedHospitalOut": {
         "properties": {
@@ -4177,6 +4949,100 @@
         "title": "PatientConsentOut",
         "description": "DPDP consent grant visible on the patient's consent management screen."
       },
+      "PatientLinkRequestOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "hospital_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Hospital Id"
+          },
+          "hospital_name": {
+            "type": "string",
+            "title": "Hospital Name"
+          },
+          "patient_uid": {
+            "type": "string",
+            "title": "Patient Uid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/LinkRequestStatus"
+          },
+          "patient_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Id"
+          },
+          "patient_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Name"
+          },
+          "consent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consent Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "responded_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responded At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "hospital_id",
+          "hospital_name",
+          "patient_uid",
+          "status",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "PatientLinkRequestOut",
+        "description": "Status and metadata of a hospital-to-patient link confirmation request."
+      },
       "PatientOtpAuthPayload": {
         "properties": {
           "phone": {
@@ -4232,6 +5098,10 @@
             "format": "uuid",
             "title": "Id"
           },
+          "uid": {
+            "type": "string",
+            "title": "Uid"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -4254,11 +5124,23 @@
           "keycloak_sub": {
             "type": "string",
             "title": "Keycloak Sub"
+          },
+          "access_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Access Token"
           }
         },
         "type": "object",
         "required": [
           "id",
+          "uid",
           "name",
           "phone",
           "abha_id",
@@ -4312,6 +5194,39 @@
           "sha256_hash": {
             "type": "string",
             "title": "Sha256 Hash"
+          },
+          "content_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Type"
+          },
+          "original_filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Filename"
+          },
+          "file_size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Size Bytes"
           }
         },
         "type": "object",
@@ -5034,6 +5949,38 @@
             "type": "integer",
             "title": "Response Count",
             "default": 0
+          },
+          "my_response_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResponseStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "my_eta_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Eta Minutes"
+          },
+          "my_response_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Response Note"
           }
         },
         "type": "object",
@@ -5073,6 +6020,24 @@
         ],
         "title": "ResourceType",
         "description": "Supported medical resource categories for inter-hospital requests."
+      },
+      "RespondLinkRequestPayload": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "confirm",
+              "reject"
+            ],
+            "title": "Action"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "RespondLinkRequestPayload",
+        "description": "Patient decision on a hospital link confirmation popup."
       },
       "RespondRequestPayload": {
         "properties": {

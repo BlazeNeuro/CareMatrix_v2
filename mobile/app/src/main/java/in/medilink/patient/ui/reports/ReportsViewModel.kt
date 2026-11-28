@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import retrofit2.HttpException
 import javax.inject.Inject
 
 data class ReportsUiState(
@@ -18,6 +19,10 @@ data class ReportsUiState(
     val isLoading: Boolean = false,
     val isOfflineFallback: Boolean = false,
     val errorMessage: String? = null,
+    val attachmentReportId: String? = null,
+    val attachmentBytes: ByteArray? = null,
+    val loadingAttachment: Boolean = false,
+    val attachmentError: String? = null,
 )
 
 @HiltViewModel
@@ -34,7 +39,14 @@ class ReportsViewModel @Inject constructor(
         if (!patientId.isNullOrBlank()) {
             viewModelScope.launch {
                 repository.observeReports(patientId).collect { list ->
-                    _uiState.value = _uiState.value.copy(reports = list)
+                    val currentSelected = _uiState.value.selectedReport
+                    val refreshedSelected = currentSelected?.let { sel ->
+                        list.firstOrNull { it.id == sel.id } ?: sel
+                    }
+                    _uiState.value = _uiState.value.copy(
+                        reports = list,
+                        selectedReport = refreshedSelected,
+                    )
                 }
             }
             refresh()
@@ -53,16 +65,68 @@ class ReportsViewModel @Inject constructor(
                     )
                 }
                 .onFailure { err ->
+                    val isNetworkError = err !is HttpException
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        isOfflineFallback = true,
-                        errorMessage = err.message ?: "Unable to sync reports.",
+                        isOfflineFallback = isNetworkError,
+                        errorMessage = if (isNetworkError) null else (err.message ?: "Unable to sync reports."),
                     )
                 }
         }
     }
 
     fun selectReport(report: ReportEntity?) {
-        _uiState.value = _uiState.value.copy(selectedReport = report)
+        _uiState.value = _uiState.value.copy(
+            selectedReport = report,
+            attachmentReportId = null,
+            attachmentBytes = null,
+            loadingAttachment = false,
+            attachmentError = null,
+        )
+        if (report != null && hasViewableAttachment(report)) {
+            loadAttachment(report)
+        }
+    }
+
+    fun retryAttachment() {
+        val selected = _uiState.value.selectedReport ?: return
+        if (hasViewableAttachment(selected)) {
+            loadAttachment(selected)
+        }
+    }
+
+    private fun hasViewableAttachment(report: ReportEntity): Boolean =
+        !report.originalFilename.isNullOrBlank() &&
+            report.originalFilename != "clinical-note.json"
+
+    private fun loadAttachment(report: ReportEntity) {
+        val patientId = preferences.state.value.patientId ?: return
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(
+                attachmentReportId = report.id,
+                attachmentBytes = null,
+                loadingAttachment = true,
+                attachmentError = null,
+            )
+            repository.downloadReportAttachment(reportId = report.id, patientId = patientId)
+                .onSuccess { bytes ->
+                    if (_uiState.value.selectedReport?.id == report.id) {
+                        _uiState.value = _uiState.value.copy(
+                            attachmentReportId = report.id,
+                            attachmentBytes = bytes,
+                            loadingAttachment = false,
+                            attachmentError = null,
+                        )
+                    }
+                }
+                .onFailure { err ->
+                    if (_uiState.value.selectedReport?.id == report.id) {
+                        _uiState.value = _uiState.value.copy(
+                            loadingAttachment = false,
+                            attachmentError = err.message ?: "Unable to load attachment.",
+                        )
+                    }
+                }
+        }
     }
 }

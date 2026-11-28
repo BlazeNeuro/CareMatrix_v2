@@ -35,10 +35,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     if settings is not None:
         application.dependency_overrides[get_settings] = lambda: resolved
 
+    dev_origin_regex = (
+        r"^https?://(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?$"
+        if resolved.APP_ENV in ("development", "test")
+        else None
+    )
+
     application.add_middleware(SecurityHardeningMiddleware)
     application.add_middleware(
         CORSMiddleware,
         allow_origins=resolved.CORS_ORIGINS,
+        allow_origin_regex=resolved.CORS_ORIGIN_REGEX or dev_origin_regex,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type", "X-Request-ID"],

@@ -7,6 +7,7 @@ from app.models.hospital_user import HospitalUser, HospitalUserRole
 from app.models.oauth_client import ExternalOAuthClient
 from app.models.patient import Patient
 from app.models.patient_consent import ConsentStatus, PatientConsent, PatientRequestChoice
+from app.models.patient_link_request import LinkRequestStatus, PatientLinkRequest
 from app.models.patient_report import PatientReport
 from app.models.request import Request, RequestStatus, RequestUrgency, ResourceType
 from app.models.request_notification import RequestNotification
@@ -20,8 +21,10 @@ __all__ = [
     "Hospital",
     "HospitalUser",
     "HospitalUserRole",
+    "LinkRequestStatus",
     "Patient",
     "PatientConsent",
+    "PatientLinkRequest",
     "PatientReport",
     "PatientRequestChoice",
     "Request",

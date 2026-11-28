@@ -1,6 +1,13 @@
 "use client";
 
-import { ArrowLeft, Lock, RefreshCw } from "lucide-react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Lock,
+  Pencil,
+  RefreshCw,
+  XCircle,
+} from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
@@ -23,10 +30,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import {
   closeRequest,
   fetchRequestDetail,
+  respondToRequest,
   type RequestDetail,
+  type ResponseStatus,
 } from "@/lib/api/client";
 import { useHospitalSession } from "@/lib/hospital-session";
 
@@ -39,6 +49,10 @@ function RequestDetailContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
+  const [editingDecision, setEditingDecision] = useState(false);
+  const [submittingDecision, setSubmittingDecision] = useState(false);
+  const [etaInput, setEtaInput] = useState("20");
+  const [noteInput, setNoteInput] = useState("");
 
   const fetchDetailData = useCallback(async (id: string) => {
     try {
@@ -102,6 +116,52 @@ function RequestDetailContent() {
     activeHospital &&
     detail.hospital_id === activeHospital.id &&
     (detail.status === "open" || detail.status === "accepted");
+
+  const myResponse =
+    detail && activeHospital
+      ? detail.responses.find(
+          (r) => r.responding_hospital_id === activeHospital.id
+        ) ?? null
+      : null;
+
+  const canRespondOrEdit =
+    detail &&
+    activeHospital &&
+    detail.hospital_id !== activeHospital.id &&
+    (detail.status === "open" ||
+      (detail.status === "accepted" && myResponse?.status === "accepted"));
+
+  async function handleSaveDecision(decision: ResponseStatus) {
+    if (!detail || !activeHospital) {
+      return;
+    }
+    const parsedEta = Number.parseInt(etaInput, 10);
+    const etaMinutes =
+      decision === "accepted"
+        ? Number.isNaN(parsedEta)
+          ? 20
+          : Math.max(0, parsedEta)
+        : null;
+
+    setSubmittingDecision(true);
+    setError(null);
+    try {
+      await respondToRequest(detail.id, {
+        responding_hospital_id: activeHospital.id,
+        status: decision,
+        eta_minutes: etaMinutes,
+        note: noteInput.trim() || undefined,
+      });
+      setEditingDecision(false);
+      await fetchDetailData(detail.id);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to update decision"
+      );
+    } finally {
+      setSubmittingDecision(false);
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -179,6 +239,140 @@ function RequestDetailContent() {
                 </CardDescription>
               </CardHeader>
             </Card>
+
+            {canRespondOrEdit && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Your Hospital&apos;s Decision</CardTitle>
+                  <CardDescription>
+                    {myResponse
+                      ? `Current response from ${activeHospital?.name}`
+                      : `Respond on behalf of ${activeHospital?.name}`}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {myResponse && !editingDecision ? (
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <Alert
+                        variant={
+                          myResponse.status === "accepted"
+                            ? "success"
+                            : "warning"
+                        }
+                        className="flex-1 py-2.5"
+                      >
+                        {myResponse.status === "accepted" ? (
+                          <CheckCircle2 className="h-4 w-4 shrink-0" />
+                        ) : (
+                          <XCircle className="h-4 w-4 shrink-0" />
+                        )}
+                        <div className="text-xs">
+                          <span className="font-semibold uppercase">
+                            {myResponse.status}
+                          </span>
+                          {myResponse.status === "accepted" &&
+                            myResponse.eta_minutes !== null && (
+                              <span>
+                                {" "}
+                                &middot; ETA {myResponse.eta_minutes} min
+                              </span>
+                            )}
+                          {myResponse.note && (
+                            <span className="block text-muted-foreground">
+                              Note: {myResponse.note}
+                            </span>
+                          )}
+                        </div>
+                      </Alert>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setEtaInput(
+                            myResponse.eta_minutes !== null
+                              ? String(myResponse.eta_minutes)
+                              : "20"
+                          );
+                          setNoteInput(myResponse.note ?? "");
+                          setEditingDecision(true);
+                        }}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        Edit Decision
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      <div className="grid gap-3 sm:grid-cols-[140px_1fr]">
+                        <div>
+                          <label
+                            htmlFor="detail-eta"
+                            className="mb-1 block text-xs text-muted-foreground"
+                          >
+                            ETA (min, if accepting)
+                          </label>
+                          <Input
+                            id="detail-eta"
+                            type="number"
+                            min={0}
+                            max={1440}
+                            value={etaInput}
+                            onChange={(e) => setEtaInput(e.target.value)}
+                          />
+                        </div>
+                        <div>
+                          <label
+                            htmlFor="detail-note"
+                            className="mb-1 block text-xs text-muted-foreground"
+                          >
+                            Note (optional)
+                          </label>
+                          <Input
+                            id="detail-note"
+                            placeholder="e.g. Stock reserved or reason if declined"
+                            value={noteInput}
+                            onChange={(e) => setNoteInput(e.target.value)}
+                          />
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={submittingDecision}
+                          onClick={() => void handleSaveDecision("accepted")}
+                          className="bg-emerald-600 text-white hover:bg-emerald-700"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          Accept
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={submittingDecision}
+                          onClick={() => void handleSaveDecision("declined")}
+                        >
+                          <XCircle className="h-3.5 w-3.5" />
+                          Decline
+                        </Button>
+                        {editingDecision && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setEditingDecision(false)}
+                          >
+                            Cancel
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
 
             <div className="grid gap-6 lg:grid-cols-2">
               <Card>

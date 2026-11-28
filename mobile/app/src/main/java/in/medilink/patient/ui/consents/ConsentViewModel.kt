@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import retrofit2.HttpException
 import javax.inject.Inject
 
 data class ConsentUiState(
@@ -53,10 +54,11 @@ class ConsentViewModel @Inject constructor(
                     )
                 }
                 .onFailure { err ->
+                    val isNetworkError = err !is HttpException
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        isOfflineFallback = true,
-                        errorMessage = err.message ?: "Unable to sync consents.",
+                        isOfflineFallback = isNetworkError,
+                        errorMessage = if (isNetworkError) null else (err.message ?: "Unable to sync consents."),
                     )
                 }
         }

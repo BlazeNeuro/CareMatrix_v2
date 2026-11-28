@@ -19,6 +19,7 @@ data class LoginUiState(
     val name: String = "",
     val abhaId: String = "",
     val otp: String = "123456",
+    val baseUrl: String = "",
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
     val signedIn: Boolean = false,
@@ -31,7 +32,13 @@ class LoginViewModel @Inject constructor(
     private val pkceAuthManager: PkceAuthManager,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(LoginUiState())
+    private val _uiState = MutableStateFlow(
+        LoginUiState(
+            phone = preferences.state.value.phone ?: "+919810000001",
+            name = preferences.state.value.patientName ?: "",
+            baseUrl = preferences.state.value.baseUrl,
+        )
+    )
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
     init {
@@ -60,14 +67,27 @@ class LoginViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(otp = value, errorMessage = null)
     }
 
+    fun updateBaseUrl(value: String) {
+        _uiState.value = _uiState.value.copy(baseUrl = value, errorMessage = null)
+    }
+
     fun setLanguage(language: AppLanguage) {
         preferences.setLanguage(language)
     }
 
-    fun buildKeycloakAuthorizeUri(): String = pkceAuthManager.createAndPersistAuthorizeUrl()
+    fun buildKeycloakAuthorizeUri(): String {
+        val currentUrl = _uiState.value.baseUrl.trim()
+        if (currentUrl.isNotBlank()) {
+            preferences.setBaseUrl(currentUrl)
+        }
+        return pkceAuthManager.createAndPersistAuthorizeUrl()
+    }
 
     fun submitLogin() {
         val current = _uiState.value
+        if (current.baseUrl.isNotBlank()) {
+            preferences.setBaseUrl(current.baseUrl)
+        }
         if (current.phone.trim().length < 8) {
             _uiState.value = current.copy(errorMessage = "Enter a valid phone number.")
             return
@@ -85,11 +105,13 @@ class LoginViewModel @Inject constructor(
                 name = current.name,
                 abhaId = current.abhaId,
             )
-            result.onSuccess { profile ->
+            result.onSuccess { auth ->
                 preferences.saveSession(
-                    patientId = profile.id,
-                    name = profile.name,
-                    phone = profile.phone,
+                    patientId = auth.profile.id,
+                    name = auth.profile.name,
+                    phone = auth.profile.phone,
+                    patientUid = auth.uid,
+                    accessToken = auth.accessToken,
                 )
                 _uiState.value = _uiState.value.copy(isLoading = false, signedIn = true)
             }.onFailure { err ->

@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 
 import { Alert, Skeleton } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -26,8 +26,15 @@ import { devHospitalLogin } from "@/lib/api/client";
 import { startKeycloakPkceLogin } from "@/lib/auth/pkce";
 import { useHospitalSession } from "@/lib/hospital-session";
 
+const emptySubscribe = () => () => {};
+
 export default function LoginPage() {
   const router = useRouter();
+  const isHydrated = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
   const {
     hospitals,
     activeHospital,
@@ -191,7 +198,7 @@ export default function LoginPage() {
                 size="lg"
                 variant="outline"
                 className="w-full"
-                disabled={hospitals.length === 0 || submittingLocal}
+                disabled={!isHydrated || hospitals.length === 0 || submittingLocal}
               >
                 <KeyRound className="h-4 w-4" />
                 {submittingLocal ? "Signing In..." : "Continue Local Session"}

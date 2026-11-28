@@ -52,6 +52,9 @@ class RequestSummaryOut(RequestOut):
     hospital_name: str
     distance_km: float | None = None
     response_count: int = 0
+    my_response_status: ResponseStatus | None = None
+    my_eta_minutes: int | None = None
+    my_response_note: str | None = None
 
 
 class RespondRequestPayload(BaseModel):

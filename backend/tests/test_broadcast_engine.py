@@ -108,6 +108,10 @@ async def _insert_hospital(
 async def _clear_hospitals(session: AsyncSession) -> None:
     """Clear seeded rows inside the rolled-back test transaction for deterministic rings."""
     await session.execute(text("DELETE FROM audit_events"))
+    await session.execute(text("DELETE FROM fhir_resources"))
+    await session.execute(text("DELETE FROM patient_reports"))
+    await session.execute(text("DELETE FROM patient_link_requests"))
+    await session.execute(text("DELETE FROM patient_consents"))
     await session.execute(text("DELETE FROM request_notifications"))
     await session.execute(text("DELETE FROM request_responses"))
     await session.execute(text("DELETE FROM requests"))
@@ -486,3 +490,130 @@ async def test_request_expires_at_max_radius_and_notifies_requester(
     assert req_ws.messages[-1]["event_type"] == "request_expired"
     assert any(m["data"]["event_type"] == "request_expired" for m in fcm.sent_messages)
     assert any("expired" in m["message"].lower() for m in msg91.sent_messages)
+
+
+async def test_hospital_can_edit_decline_and_revert_acceptance(
+    db_session: AsyncSession,
+) -> None:
+    """Hospitals can edit decline notes, switch decline -> accept, update ETA, or revert."""
+    await _clear_hospitals(db_session)
+    dispatcher, ws_manager, _, _ = _make_dispatcher()
+    scheduler = RecordingScheduler()
+
+    requester = await _insert_hospital(db_session, name="Req", lat=28.5672, lon=77.2100)
+    hosp_a = await _insert_hospital(db_session, name="Hosp A", lat=28.5700, lon=77.2100)
+    hosp_b = await _insert_hospital(db_session, name="Hosp B", lat=28.5710, lon=77.2120)
+
+    req_ws = FakeWebSocket()
+    await ws_manager.connect(requester.id, req_ws)
+
+    raised = await raise_request(
+        db_session,
+        payload=CreateRequestPayload(
+            hospital_id=requester.id,
+            resource_type=ResourceType.MEDICINE,
+            resource_name="Filgrastim 300mcg",
+            quantity=2,
+            urgency=RequestUrgency.CRITICAL,
+        ),
+        dispatcher=dispatcher,
+        scheduler=scheduler,
+    )
+    req_id = raised.request.id
+
+    # 1. Decline initially
+    dec1 = await respond_to_request(
+        db_session,
+        request_id=req_id,
+        payload=RespondRequestPayload(
+            responding_hospital_id=hosp_a.id,
+            status=ResponseStatus.DECLINED,
+            note="Checking store",
+        ),
+        dispatcher=dispatcher,
+        scheduler=scheduler,
+    )
+    assert dec1.status == ResponseStatus.DECLINED
+    assert dec1.note == "Checking store"
+
+    # 2. Edit decline note without forcing accept
+    dec2 = await respond_to_request(
+        db_session,
+        request_id=req_id,
+        payload=RespondRequestPayload(
+            responding_hospital_id=hosp_a.id,
+            status=ResponseStatus.DECLINED,
+            note="Confirmed out of stock",
+        ),
+        dispatcher=dispatcher,
+        scheduler=scheduler,
+    )
+    assert dec2.status == ResponseStatus.DECLINED
+    assert dec2.note == "Confirmed out of stock"
+
+    # 3. Change decision to accept
+    acc1 = await respond_to_request(
+        db_session,
+        request_id=req_id,
+        payload=RespondRequestPayload(
+            responding_hospital_id=hosp_a.id,
+            status=ResponseStatus.ACCEPTED,
+            eta_minutes=25,
+            note="Found reserve stock",
+        ),
+        dispatcher=dispatcher,
+        scheduler=scheduler,
+    )
+    assert acc1.status == ResponseStatus.ACCEPTED
+    assert acc1.eta_minutes == 25
+    await db_session.refresh(raised.request)
+    assert raised.request.status == RequestStatus.ACCEPTED
+
+    # 4. Edit accepted ETA
+    acc2 = await respond_to_request(
+        db_session,
+        request_id=req_id,
+        payload=RespondRequestPayload(
+            responding_hospital_id=hosp_a.id,
+            status=ResponseStatus.ACCEPTED,
+            eta_minutes=15,
+            note="Express courier",
+        ),
+        dispatcher=dispatcher,
+        scheduler=scheduler,
+    )
+    assert acc2.eta_minutes == 15
+    assert acc2.note == "Express courier"
+
+    # 5. Revert acceptance -> DECLINED reopens request so hosp_b can accept
+    rev = await respond_to_request(
+        db_session,
+        request_id=req_id,
+        payload=RespondRequestPayload(
+            responding_hospital_id=hosp_a.id,
+            status=ResponseStatus.DECLINED,
+            note="Courier unavailable",
+        ),
+        dispatcher=dispatcher,
+        scheduler=scheduler,
+    )
+    assert rev.status == ResponseStatus.DECLINED
+    assert rev.eta_minutes is None
+    await db_session.refresh(raised.request)
+    assert raised.request.status == RequestStatus.OPEN
+    assert req_ws.messages[-1]["event_type"] == "request_reopened"
+
+    acc_b = await respond_to_request(
+        db_session,
+        request_id=req_id,
+        payload=RespondRequestPayload(
+            responding_hospital_id=hosp_b.id,
+            status=ResponseStatus.ACCEPTED,
+            eta_minutes=12,
+        ),
+        dispatcher=dispatcher,
+        scheduler=scheduler,
+    )
+    assert acc_b.status == ResponseStatus.ACCEPTED
+    await db_session.refresh(raised.request)
+    assert raised.request.status == RequestStatus.ACCEPTED

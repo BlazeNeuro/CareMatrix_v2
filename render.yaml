@@ -1,0 +1,43 @@
+services:
+  - type: keyvalue
+    name: medilink-redis
+    region: singapore
+    plan: free
+    maxmemoryPolicy: allkeys-lru
+    ipAllowList: []
+
+  - type: web
+    name: medilink-api
+    runtime: docker
+    rootDir: backend
+    region: singapore
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: staging
+      - key: LOG_LEVEL
+        value: INFO
+      - key: LOG_JSON
+        value: "true"
+      - key: DATA_RESIDENCY_REGION
+        value: ap-south-1
+      - key: AWS_REGION
+        value: ap-south-1
+      - key: ALLOW_NEON_SINGAPORE_RESIDENCY
+        value: "true"
+      - key: STORAGE_PROVIDER
+        value: s3
+      - key: RUN_EMBEDDED_CELERY
+        value: "true"
+      - key: CORS_ORIGIN_REGEX
+        value: '^https://.*\.vercel\.app$'
+      - key: CORS_ORIGINS
+        value: '["https://carematrix-medilink.vercel.app","http://localhost:3000"]'
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: medilink-redis
+          property: connectionString
+      - key: DATABASE_URL
+        sync: false

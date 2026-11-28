@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import retrofit2.HttpException
 import javax.inject.Inject
 
 data class ActiveRequestUiState(
@@ -102,6 +103,13 @@ class ActiveRequestViewModel @Inject constructor(
         }
     }
 
+    fun stopPolling() {
+        pollingJob?.cancel()
+        pollingJob = null
+        observeJob?.cancel()
+        observeJob = null
+    }
+
     fun refreshNow() {
         val id = _uiState.value.requestIdInput.trim()
         if (id.isBlank()) {
@@ -122,9 +130,10 @@ class ActiveRequestViewModel @Inject constructor(
                 errorMessage = null,
             )
         }.onFailure { err ->
+            val isNetworkError = err !is HttpException
             _uiState.value = _uiState.value.copy(
                 isLoading = false,
-                isOfflineFallback = true,
+                isOfflineFallback = isNetworkError,
                 errorMessage = err.message ?: "Network error while syncing request.",
             )
         }

@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from geoalchemy2.functions import ST_Distance
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,10 +12,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings, get_settings
 from app.core.database import get_db
 from app.core.scopes import SmartScope
-from app.core.security import AuthenticatedUser, UserRole, require_access
+from app.core.security import (
+    AuthenticatedUser,
+    UserRole,
+    get_oauth_signing_key_manager,
+    require_access,
+)
 from app.models.hospital import Hospital
-from app.models.patient import Patient
+from app.models.patient import Patient, generate_patient_uid
 from app.models.patient_consent import ConsentStatus, PatientConsent, PatientRequestChoice
+from app.models.patient_link_request import LinkRequestStatus, PatientLinkRequest
 from app.models.patient_report import PatientReport
 from app.models.request import Request, RequestStatus
 from app.models.request_response import RequestResponse, ResponseStatus
@@ -26,20 +32,42 @@ from app.schemas.patient import (
     GrantConsentPayload,
     PatientAcceptedHospitalOut,
     PatientConsentOut,
+    PatientLinkRequestOut,
     PatientOtpAuthPayload,
     PatientProfileOut,
     PatientReportOut,
     PatientRequestResponsesOut,
+    RespondLinkRequestPayload,
 )
 from app.services.audit import record_audit_event
 from app.services.consent import (
     authorize_patient_record_access,
     require_valid_consent_for_hospital,
 )
+from app.services.crypto_storage import (
+    EncryptedReportStorageService,
+    get_report_storage_service,
+)
+from app.services.report_files import load_report_file_bytes
 
 router = APIRouter()
 
 PLACEHOLDER_OTP = "123456"
+
+_PATIENT_DEFAULT_SCOPES = [
+    SmartScope.PATIENT_PATIENT_READ.value,
+    SmartScope.PATIENT_PATIENT_WRITE.value,
+    SmartScope.PATIENT_OBSERVATION_READ.value,
+    SmartScope.PATIENT_OBSERVATION_WRITE.value,
+    SmartScope.PATIENT_DIAGNOSTIC_REPORT_READ.value,
+    SmartScope.PATIENT_DIAGNOSTIC_REPORT_WRITE.value,
+    SmartScope.PATIENT_DOCUMENT_REFERENCE_READ.value,
+    SmartScope.PATIENT_DOCUMENT_REFERENCE_WRITE.value,
+    SmartScope.PATIENT_CONSENT_READ.value,
+    SmartScope.PATIENT_CONSENT_WRITE.value,
+    SmartScope.PATIENT_REQUEST_READ.value,
+    SmartScope.PATIENT_REQUEST_WRITE.value,
+]
 
 
 def _enforce_patient_ownership(user: AuthenticatedUser, patient_id: UUID) -> None:
@@ -75,7 +103,16 @@ async def patient_otp_login(
         await db.scalars(select(Patient).where(Patient.phone == payload.phone))
     ).one_or_none()
     if patient is None:
+        uid = generate_patient_uid()
+        for _ in range(10):
+            exists = (
+                await db.scalars(select(Patient.id).where(Patient.uid == uid))
+            ).first()
+            if exists is None:
+                break
+            uid = generate_patient_uid()
         patient = Patient(
+            uid=uid,
             name=payload.name or "MediLink Patient",
             phone=payload.phone,
             abha_id=payload.abha_id,
@@ -85,7 +122,20 @@ async def patient_otp_login(
         await db.commit()
         await db.refresh(patient)
 
-    return PatientProfileOut.model_validate(patient)
+    ttl = min(settings.ACCESS_TOKEN_TTL_SECONDS, settings.MAX_TOKEN_TTL_SECONDS)
+    key_mgr = get_oauth_signing_key_manager(settings)
+    access_token = key_mgr.issue_patient_token(
+        issuer=settings.oauth_issuer,
+        audience=settings.KEYCLOAK_AUDIENCE,
+        sub=patient.keycloak_sub,
+        patient_id=patient.id,
+        name=patient.name,
+        scopes=_PATIENT_DEFAULT_SCOPES,
+        ttl_seconds=ttl,
+    )
+
+    profile = PatientProfileOut.model_validate(patient)
+    return profile.model_copy(update={"access_token": access_token})
 
 
 @router.get("/requests/{request_id}/responses", response_model=PatientRequestResponsesOut)
@@ -467,9 +517,70 @@ async def list_patient_reports(
             report_date=row.PatientReport.report_date,
             s3_region=row.PatientReport.s3_region,
             sha256_hash=row.PatientReport.sha256_hash,
+            content_type=row.PatientReport.content_type,
+            original_filename=row.PatientReport.original_filename,
+            file_size_bytes=row.PatientReport.file_size_bytes,
         )
         for row in rows
     ]
+
+
+@router.get("/reports/{report_id}/file")
+async def download_patient_report_attachment(
+    report_id: UUID,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    settings: Annotated[Settings, Depends(get_settings)],
+    storage: Annotated[EncryptedReportStorageService, Depends(get_report_storage_service)],
+    patient_id: Annotated[UUID | None, Query()] = None,
+    user: Annotated[
+        AuthenticatedUser,
+        Depends(
+            require_access(
+                roles=(
+                    UserRole.PATIENT,
+                    UserRole.HOSPITAL_STAFF,
+                    UserRole.HOSPITAL_ADMIN,
+                    UserRole.EXTERNAL_HIS,
+                ),
+                scopes=(
+                    SmartScope.PATIENT_DIAGNOSTIC_REPORT_READ.value,
+                    SmartScope.PATIENT_DOCUMENT_REFERENCE_READ.value,
+                    SmartScope.PATIENT_OBSERVATION_READ.value,
+                    SmartScope.SYSTEM_ALL_READ.value,
+                ),
+            )
+        ),
+    ] = None,
+) -> Response:
+    """Download an attached PDF or image medical report for the owning patient."""
+    report = await db.get(PatientReport, report_id)
+    if report is None:
+        raise HTTPException(status_code=404, detail="Report not found.")
+
+    target_patient_id = patient_id or report.patient_id
+    if report.patient_id != target_patient_id:
+        raise HTTPException(status_code=404, detail="Report not found.")
+
+    await authorize_patient_record_access(
+        db,
+        user=user,
+        patient_id=target_patient_id,
+        resource_ref=f"GET /patient/reports/{report_id}/file",
+        entity_type="report_access",
+        entity_id=report_id,
+        extra_audit_payload={"report_id": str(report_id), "action": "download_attachment"},
+    )
+
+    content, media_type, filename = load_report_file_bytes(
+        report=report,
+        storage=storage,
+        settings=settings,
+    )
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={"Content-Disposition": f'inline; filename="{filename}"'},
+    )
 
 
 @router.get("/reports/{report_id}", response_model=PatientReportOut)
@@ -758,4 +869,205 @@ async def revoke_patient_consent_by_path(
         db,
         consent_id=consent_id,
         patient_id=patient_id,
+    )
+
+
+def _as_utc(dt: datetime) -> datetime:
+    """Normalize naive datetimes to UTC for safe comparisons."""
+    return dt if dt.tzinfo is not None else dt.replace(tzinfo=UTC)
+
+
+@router.get("/links/pending", response_model=list[PatientLinkRequestOut])
+async def list_pending_link_requests(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[
+        AuthenticatedUser,
+        Depends(
+            require_access(
+                roles=(UserRole.PATIENT,),
+                scopes=(SmartScope.PATIENT_CONSENT_READ.value,),
+            )
+        ),
+    ],
+    patient_id: Annotated[UUID | None, Query()] = None,
+) -> list[PatientLinkRequestOut]:
+    """List pending hospital link requests awaiting patient confirmation popup."""
+    target_patient_id = patient_id or user.patient_id
+    if target_patient_id is None:
+        raise HTTPException(status_code=403, detail="Patient identity claim missing from token.")
+    _enforce_patient_ownership(user, target_patient_id)
+
+    now = datetime.now(UTC)
+    rows = (
+        await db.execute(
+            select(
+                PatientLinkRequest,
+                Hospital.name.label("hospital_name"),
+                Patient.name.label("patient_name"),
+                Patient.uid.label("patient_uid"),
+            )
+            .join(Hospital, Hospital.id == PatientLinkRequest.hospital_id)
+            .join(Patient, Patient.id == PatientLinkRequest.patient_id)
+            .where(
+                PatientLinkRequest.patient_id == target_patient_id,
+                PatientLinkRequest.status == LinkRequestStatus.PENDING,
+            )
+            .order_by(PatientLinkRequest.created_at.desc())
+        )
+    ).all()
+
+    active: list[PatientLinkRequestOut] = []
+    expired_any = False
+    for row in rows:
+        link = row.PatientLinkRequest
+        if _as_utc(link.expires_at) <= now:
+            link.status = LinkRequestStatus.EXPIRED
+            expired_any = True
+            continue
+        active.append(
+            PatientLinkRequestOut(
+                id=link.id,
+                hospital_id=link.hospital_id,
+                hospital_name=row.hospital_name,
+                patient_uid=row.patient_uid,
+                status=link.status,
+                patient_id=link.patient_id,
+                patient_name=row.patient_name,
+                consent_id=link.consent_id,
+                created_at=link.created_at,
+                expires_at=link.expires_at,
+                responded_at=link.responded_at,
+            )
+        )
+
+    if expired_any:
+        await db.commit()
+
+    return active
+
+
+@router.post("/links/{link_id}/respond", response_model=PatientLinkRequestOut)
+async def respond_to_link_request(
+    link_id: UUID,
+    payload: RespondLinkRequestPayload,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[
+        AuthenticatedUser,
+        Depends(
+            require_access(
+                roles=(UserRole.PATIENT,),
+                scopes=(SmartScope.PATIENT_CONSENT_WRITE.value,),
+            )
+        ),
+    ],
+) -> PatientLinkRequestOut:
+    """Confirm or reject a hospital link request from the patient's mobile device."""
+    row = (
+        await db.execute(
+            select(
+                PatientLinkRequest,
+                Hospital.name.label("hospital_name"),
+                Patient.name.label("patient_name"),
+                Patient.uid.label("patient_uid"),
+            )
+            .join(Hospital, Hospital.id == PatientLinkRequest.hospital_id)
+            .join(Patient, Patient.id == PatientLinkRequest.patient_id)
+            .where(PatientLinkRequest.id == link_id)
+        )
+    ).one_or_none()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Link request not found.")
+
+    link = row.PatientLinkRequest
+    _enforce_patient_ownership(user, link.patient_id)
+
+    now = datetime.now(UTC)
+    if link.status != LinkRequestStatus.PENDING:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Link request has already been {link.status.value}.",
+        )
+    if _as_utc(link.expires_at) <= now:
+        link.status = LinkRequestStatus.EXPIRED
+        await db.commit()
+        raise HTTPException(status_code=409, detail="Link request has expired.")
+
+    if payload.action == "confirm":
+        expires_at = now + timedelta(hours=72)
+        consent = PatientConsent(
+            patient_id=link.patient_id,
+            hospital_id=link.hospital_id,
+            request_id=None,
+            purpose=link.purpose,
+            scope=link.scope,
+            status=ConsentStatus.GRANTED,
+            granted_at=now,
+            expires_at=expires_at,
+        )
+        db.add(consent)
+        await db.flush()
+
+        link.status = LinkRequestStatus.CONFIRMED
+        link.consent_id = consent.id
+        link.responded_at = now
+
+        await record_audit_event(
+            db,
+            entity_type="consent",
+            entity_id=consent.id,
+            event_type="consent_granted",
+            payload={
+                "patient_id": str(link.patient_id),
+                "hospital_id": str(link.hospital_id),
+                "purpose": consent.purpose,
+                "scope": consent.scope,
+                "expires_at": expires_at.isoformat(),
+                "link_request_id": str(link.id),
+                "actor_sub": user.sub,
+            },
+        )
+        await record_audit_event(
+            db,
+            entity_type="patient_link",
+            entity_id=link.id,
+            event_type="link_confirmed",
+            payload={
+                "patient_id": str(link.patient_id),
+                "patient_uid": row.patient_uid,
+                "hospital_id": str(link.hospital_id),
+                "consent_id": str(consent.id),
+                "actor_sub": user.sub,
+            },
+        )
+    else:
+        link.status = LinkRequestStatus.REJECTED
+        link.responded_at = now
+        await record_audit_event(
+            db,
+            entity_type="patient_link",
+            entity_id=link.id,
+            event_type="link_rejected",
+            payload={
+                "patient_id": str(link.patient_id),
+                "patient_uid": row.patient_uid,
+                "hospital_id": str(link.hospital_id),
+                "actor_sub": user.sub,
+            },
+        )
+
+    await db.commit()
+    await db.refresh(link)
+
+    return PatientLinkRequestOut(
+        id=link.id,
+        hospital_id=link.hospital_id,
+        hospital_name=row.hospital_name,
+        patient_uid=row.patient_uid,
+        status=link.status,
+        patient_id=link.patient_id,
+        patient_name=row.patient_name,
+        consent_id=link.consent_id,
+        created_at=link.created_at,
+        expires_at=link.expires_at,
+        responded_at=link.responded_at,
     )

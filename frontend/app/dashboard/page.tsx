@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Clock,
   MapPin,
+  Pencil,
   PlusCircle,
   Radio,
   RefreshCw,
@@ -56,6 +57,7 @@ import { useHospitalSession } from "@/lib/hospital-session"
 interface FeedItem extends RequestSummary {
   optimisticDecision?: ResponseStatus
   optimisticEta?: number | null
+  optimisticNote?: string | null
   submitting?: boolean
   responseError?: string | null
 }
@@ -80,6 +82,9 @@ export default function DashboardPage() {
   >("disconnected")
   const [etaByRequest, setEtaByRequest] = useState<Record<string, string>>({})
   const [noteByRequest, setNoteByRequest] = useState<Record<string, string>>({})
+  const [editingByRequest, setEditingByRequest] = useState<
+    Record<string, boolean>
+  >({})
   const [bannerMessage, setBannerMessage] = useState<string | null>(null)
   const [bannerDismissed, setBannerDismissed] = useState(false)
 
@@ -213,6 +218,7 @@ export default function DashboardPage() {
             }
           } else if (
             alert.event_type === "request_accepted" ||
+            alert.event_type === "request_reopened" ||
             alert.event_type === "request_expired"
           ) {
             void fetchFeedData(hospitalId)
@@ -268,7 +274,22 @@ export default function DashboardPage() {
         : null
     const note = noteByRequest[requestId]?.trim() || undefined
 
+    const existingItem = items.find((i) => i.id === requestId)
+    const prevDecision =
+      existingItem?.optimisticDecision ??
+      existingItem?.my_response_status ??
+      undefined
+    const prevEta =
+      existingItem?.optimisticEta !== undefined
+        ? existingItem.optimisticEta
+        : existingItem?.my_eta_minutes ?? null
+    const prevNote =
+      existingItem?.optimisticNote !== undefined
+        ? existingItem.optimisticNote
+        : existingItem?.my_response_note ?? null
+
     // Optimistic UI update
+    setEditingByRequest((prev) => ({ ...prev, [requestId]: false }))
     setItems((prev) =>
       prev.map((item) =>
         item.id === requestId
@@ -276,7 +297,8 @@ export default function DashboardPage() {
               ...item,
               optimisticDecision: status,
               optimisticEta: etaMinutes,
-              status: status === "accepted" ? "accepted" : item.status,
+              optimisticNote: note ?? null,
+              status: status === "accepted" ? "accepted" : "open",
               submitting: true,
               responseError: null,
             }
@@ -285,7 +307,7 @@ export default function DashboardPage() {
     )
 
     try {
-      await respondToRequest(requestId, {
+      const saved = await respondToRequest(requestId, {
         responding_hospital_id: activeHospital.id,
         status,
         eta_minutes: etaMinutes,
@@ -294,7 +316,15 @@ export default function DashboardPage() {
 
       setItems((prev) =>
         prev.map((item) =>
-          item.id === requestId ? { ...item, submitting: false } : item
+          item.id === requestId
+            ? {
+                ...item,
+                my_response_status: saved.status,
+                my_eta_minutes: saved.eta_minutes ?? null,
+                my_response_note: saved.note ?? null,
+                submitting: false,
+              }
+            : item
         )
       )
     } catch (err) {
@@ -305,9 +335,10 @@ export default function DashboardPage() {
           item.id === requestId
             ? {
                 ...item,
-                optimisticDecision: undefined,
-                optimisticEta: undefined,
-                status: "open",
+                optimisticDecision: prevDecision,
+                optimisticEta: prevEta,
+                optimisticNote: prevNote,
+                status: prevDecision === "accepted" ? "accepted" : "open",
                 submitting: false,
                 responseError: detail,
               }
@@ -482,7 +513,21 @@ export default function DashboardPage() {
               <div className="grid gap-4 md:grid-cols-2">
                 {items.map((item) => {
                   const isCritical = item.urgency === "critical"
-                  const decided = item.optimisticDecision
+                  const decided =
+                    item.optimisticDecision ??
+                    item.my_response_status ??
+                    undefined
+                  const decidedEta =
+                    item.optimisticEta !== undefined
+                      ? item.optimisticEta
+                      : item.my_eta_minutes ?? null
+                  const decidedNote =
+                    item.optimisticNote !== undefined
+                      ? item.optimisticNote
+                      : item.my_response_note ?? null
+                  const isEditing = Boolean(editingByRequest[item.id])
+                  const showForm = !decided || isEditing
+
                   return (
                     <Card
                       key={item.id}
@@ -524,7 +569,7 @@ export default function DashboardPage() {
                           </Alert>
                         )}
 
-                        {decided ? (
+                        {decided && !isEditing ? (
                           <Alert
                             variant={
                               decided === "accepted" ? "success" : "warning"
@@ -541,12 +586,14 @@ export default function DashboardPage() {
                                 {decided}
                               </span>
                               {decided === "accepted" &&
-                                item.optimisticEta !== null && (
-                                  <span>
-                                    {" "}
-                                    &middot; ETA {item.optimisticEta} min
-                                  </span>
+                                decidedEta !== null && (
+                                  <span> &middot; ETA {decidedEta} min</span>
                                 )}
+                              {decidedNote && (
+                                <span className="block text-muted-foreground">
+                                  Note: {decidedNote}
+                                </span>
+                              )}
                               {item.submitting && <span> (Syncing...)</span>}
                             </div>
                           </Alert>
@@ -564,7 +611,12 @@ export default function DashboardPage() {
                                 type="number"
                                 min={0}
                                 max={1440}
-                                value={etaByRequest[item.id] ?? "20"}
+                                value={
+                                  etaByRequest[item.id] ??
+                                  (decidedEta !== null
+                                    ? String(decidedEta)
+                                    : "20")
+                                }
                                 onChange={(e) =>
                                   setEtaByRequest((prev) => ({
                                     ...prev,
@@ -582,8 +634,10 @@ export default function DashboardPage() {
                               </label>
                               <Input
                                 id={`note-${item.id}`}
-                                placeholder="e.g. Stock reserved at pharmacy"
-                                value={noteByRequest[item.id] ?? ""}
+                                placeholder="e.g. Stock reserved or reason if declined"
+                                value={
+                                  noteByRequest[item.id] ?? decidedNote ?? ""
+                                }
                                 onChange={(e) =>
                                   setNoteByRequest((prev) => ({
                                     ...prev,
@@ -597,8 +651,8 @@ export default function DashboardPage() {
                       </CardContent>
 
                       <CardFooter className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          {!decided && (
+                        <div className="flex flex-wrap items-center gap-2">
+                          {showForm ? (
                             <>
                               <Button
                                 type="button"
@@ -624,7 +678,51 @@ export default function DashboardPage() {
                                 <XCircle className="size-3.5" />
                                 Decline
                               </Button>
+                              {isEditing && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() =>
+                                    setEditingByRequest((prev) => ({
+                                      ...prev,
+                                      [item.id]: false,
+                                    }))
+                                  }
+                                >
+                                  Cancel
+                                </Button>
+                              )}
                             </>
+                          ) : (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={item.submitting}
+                              onClick={() => {
+                                setEtaByRequest((prev) => ({
+                                  ...prev,
+                                  [item.id]:
+                                    prev[item.id] ??
+                                    (decidedEta !== null
+                                      ? String(decidedEta)
+                                      : "20"),
+                                }))
+                                setNoteByRequest((prev) => ({
+                                  ...prev,
+                                  [item.id]:
+                                    prev[item.id] ?? decidedNote ?? "",
+                                }))
+                                setEditingByRequest((prev) => ({
+                                  ...prev,
+                                  [item.id]: true,
+                                }))
+                              }}
+                            >
+                              <Pencil className="size-3.5" />
+                              Edit Decision
+                            </Button>
                           )}
                         </div>
 

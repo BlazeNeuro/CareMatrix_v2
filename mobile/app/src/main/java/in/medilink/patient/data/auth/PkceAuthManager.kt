@@ -1,5 +1,7 @@
 package `in`.medilink.patient.data.auth
 
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
 import `in`.medilink.patient.data.prefs.PatientPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -7,7 +9,6 @@ import okhttp3.FormBody
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import org.json.JSONObject
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
@@ -124,15 +125,20 @@ class PkceAuthManager @Inject constructor(
                 if (!response.isSuccessful) {
                     throw IllegalStateException("Keycloak token exchange failed (${response.code}): $rawBody")
                 }
-                val json = JSONObject(rawBody)
-                val accessToken = json.getString("access_token")
-                val expiresIn = json.optLong("expires_in", 900L)
-                val claims = decodeJwtPayload(accessToken)
-                val patientId = claims.optString("patient_id").ifBlank { claims.optString("sub") }
-                val name = claims.optString("name").ifBlank {
-                    claims.optString("preferred_username").ifBlank { "MediLink Patient" }
+                val json = JsonParser.parseString(rawBody).asJsonObject
+                val accessToken = json.get("access_token")?.asString.orEmpty()
+                if (accessToken.isBlank()) {
+                    throw IllegalStateException("Keycloak response missing access_token.")
                 }
-                val phone = claims.optString("phone_number").ifBlank { null }
+                val expiresIn = json.get("expires_in")?.takeIf { !it.isJsonNull }?.asLong ?: 900L
+                val claims = decodeJwtPayload(accessToken)
+                val patientId = claims.getStringOrNull("patient_id")
+                    ?: claims.getStringOrNull("sub")
+                    ?: ""
+                val name = claims.getStringOrNull("name")
+                    ?: claims.getStringOrNull("preferred_username")
+                    ?: "MediLink Patient"
+                val phone = claims.getStringOrNull("phone_number")
 
                 preferences.saveAccessToken(
                     accessToken = accessToken,
@@ -152,13 +158,16 @@ class PkceAuthManager @Inject constructor(
         }
     }
 
-    fun decodeJwtPayload(token: String): JSONObject {
+    private fun JsonObject.getStringOrNull(key: String): String? =
+        get(key)?.takeIf { !it.isJsonNull }?.asString?.ifBlank { null }
+
+    fun decodeJwtPayload(token: String): JsonObject {
         val parts = token.split(".")
         if (parts.size < 2) {
-            return JSONObject()
+            return JsonObject()
         }
         val decoded = Base64.getUrlDecoder().decode(parts[1])
-        return JSONObject(String(decoded, Charsets.UTF_8))
+        return JsonParser.parseString(String(decoded, Charsets.UTF_8)).asJsonObject
     }
 
     companion object {

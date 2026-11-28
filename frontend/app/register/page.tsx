@@ -3,7 +3,7 @@
 import { Hospital as HospitalIcon, MapPin, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -19,9 +19,16 @@ import { Input } from "@/components/ui/input";
 import { registerHospital } from "@/lib/api/client";
 import { useHospitalSession } from "@/lib/hospital-session";
 
+const emptySubscribe = () => () => {};
+
 export default function RegisterHospitalPage() {
   const router = useRouter();
   const { signInWithToken } = useHospitalSession();
+  const isHydrated = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
 
   const [name, setName] = useState("");
   const [registrationNo, setRegistrationNo] = useState("");
@@ -228,7 +235,7 @@ export default function RegisterHospitalPage() {
               type="submit"
               size="lg"
               className="w-full"
-              disabled={submitting}
+              disabled={!isHydrated || submitting}
             >
               {submitting
                 ? "Registering Hospital..."
