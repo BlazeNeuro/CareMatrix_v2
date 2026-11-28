@@ -65,20 +65,23 @@ resource "aws_kms_alias" "reports" {
   target_key_id = aws_kms_key.reports.key_id
 }
 
-# Encrypted S3 Bucket in ap-south-1 (all public access blocked)
+# Encrypted AWS S3 Fallback Bucket in ap-south-1 (only when use_neon_platform = false)
 resource "aws_s3_bucket" "reports" {
+  count  = var.use_neon_platform ? 0 : 1
   bucket = "medilink-reports-${var.environment}-${var.aws_region}"
 }
 
 resource "aws_s3_bucket_versioning" "reports" {
-  bucket = aws_s3_bucket.reports.id
+  count  = var.use_neon_platform ? 0 : 1
+  bucket = aws_s3_bucket.reports[0].id
   versioning_configuration {
     status = "Enabled"
   }
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "reports" {
-  bucket = aws_s3_bucket.reports.id
+  count  = var.use_neon_platform ? 0 : 1
+  bucket = aws_s3_bucket.reports[0].id
   rule {
     apply_server_side_encryption_by_default {
       kms_master_key_id = aws_kms_key.reports.arn
@@ -89,14 +92,15 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "reports" {
 }
 
 resource "aws_s3_bucket_public_access_block" "reports" {
-  bucket                  = aws_s3_bucket.reports.id
+  count                   = var.use_neon_platform ? 0 : 1
+  bucket                  = aws_s3_bucket.reports[0].id
   block_public_acls       = true
   block_public_policy     = true
   ignore_public_acls      = true
   restrict_public_buckets = true
 }
 
-# Secrets Manager (DB credentials, Keycloak, ABDM client secret, Besu signer)
+# Secrets Manager (Neon DATABASE_URL, Neon nak_/nsk_ Object Storage keys, Keycloak, ABDM, Besu)
 resource "aws_secretsmanager_secret" "app" {
   name                    = "medilink/${var.environment}/app-secrets"
   kms_key_id              = aws_kms_key.reports.arn
@@ -161,13 +165,15 @@ resource "aws_security_group" "data" {
   }
 }
 
-# RDS PostgreSQL 16 (Multi-AZ, KMS encrypted, private subnets; PostGIS enabled via migration)
+# Optional AWS RDS PostgreSQL 16 (disabled by default in favor of Paid Neon Launch/Scale)
 resource "aws_db_subnet_group" "postgres" {
+  count      = var.use_neon_platform ? 0 : 1
   name       = "medilink-${var.environment}-pg-subnets"
   subnet_ids = aws_subnet.private[*].id
 }
 
 resource "aws_db_instance" "postgres" {
+  count                       = var.use_neon_platform ? 0 : 1
   identifier                  = "medilink-${var.environment}-postgis"
   engine                      = "postgres"
   engine_version              = "16.4"
@@ -181,7 +187,7 @@ resource "aws_db_instance" "postgres" {
   manage_master_user_password = true
   multi_az                    = true
   publicly_accessible         = false
-  db_subnet_group_name        = aws_db_subnet_group.postgres.name
+  db_subnet_group_name        = aws_db_subnet_group.postgres[0].name
   vpc_security_group_ids      = [aws_security_group.data.id]
   backup_retention_period     = 14
   deletion_protection         = var.environment == "production"
@@ -240,6 +246,51 @@ resource "aws_iam_role_policy_attachment" "ecs_exec_policy" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
 }
 
+resource "aws_iam_role_policy" "ecs_exec_secrets" {
+  name = "medilink-${var.environment}-exec-secrets"
+  role = aws_iam_role.ecs_task_execution.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = ["secretsmanager:GetSecretValue", "kms:Decrypt"]
+      Resource = [aws_secretsmanager_secret.app.arn, aws_kms_key.reports.arn]
+    }]
+  })
+}
+
+resource "aws_iam_role" "ecs_task" {
+  name = "medilink-${var.environment}-ecs-task"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Action    = "sts:AssumeRole"
+      Effect    = "Allow"
+      Principal = { Service = "ecs-tasks.amazonaws.com" }
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "ecs_task_kms_secrets" {
+  name = "medilink-${var.environment}-kms-secrets"
+  role = aws_iam_role.ecs_task.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["kms:GenerateDataKey", "kms:Decrypt", "kms:DescribeKey"]
+        Resource = aws_kms_key.reports.arn
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["secretsmanager:GetSecretValue"]
+        Resource = aws_secretsmanager_secret.app.arn
+      }
+    ]
+  })
+}
+
 resource "aws_ecs_task_definition" "api" {
   family                   = "medilink-${var.environment}-api"
   network_mode             = "awsvpc"
@@ -247,6 +298,7 @@ resource "aws_ecs_task_definition" "api" {
   cpu                      = "1024"
   memory                   = "2048"
   execution_role_arn       = aws_iam_role.ecs_task_execution.arn
+  task_role_arn            = aws_iam_role.ecs_task.arn
 
   container_definitions = jsonencode([{
     name      = "medilink-api"
@@ -260,9 +312,20 @@ resource "aws_ecs_task_definition" "api" {
       { name = "APP_ENV", value = var.environment },
       { name = "DATA_RESIDENCY_REGION", value = var.aws_region },
       { name = "AWS_REGION", value = var.aws_region },
-      { name = "AWS_S3_BUCKET", value = aws_s3_bucket.reports.bucket },
+      { name = "STORAGE_PROVIDER", value = var.use_neon_platform ? "neon" : "s3" },
+      { name = "NEON_PLAN", value = var.neon_plan },
+      { name = "ALLOW_NEON_SINGAPORE_RESIDENCY", value = tostring(var.use_neon_platform) },
+      { name = "AWS_ENDPOINT_URL_S3", value = var.use_neon_platform ? var.neon_s3_endpoint_url : "" },
+      { name = "NEON_OBJECT_STORAGE_BUCKET", value = var.neon_s3_bucket },
+      { name = "NEON_OBJECT_STORAGE_REGION", value = var.neon_object_storage_region },
+      { name = "AWS_S3_BUCKET", value = var.use_neon_platform ? var.neon_s3_bucket : aws_s3_bucket.reports[0].bucket },
       { name = "AWS_KMS_KEY_ID", value = aws_kms_alias.reports.name },
       { name = "AWS_SECRETS_MANAGER_SECRET_ID", value = aws_secretsmanager_secret.app.name }
+    ]
+    secrets = [
+      { name = "DATABASE_URL", valueFrom = "${aws_secretsmanager_secret.app.arn}:DATABASE_URL::" },
+      { name = "NEON_ACCESS_KEY_ID", valueFrom = "${aws_secretsmanager_secret.app.arn}:NEON_ACCESS_KEY_ID::" },
+      { name = "NEON_SECRET_ACCESS_KEY", valueFrom = "${aws_secretsmanager_secret.app.arn}:NEON_SECRET_ACCESS_KEY::" }
     ]
     logConfiguration = {
       logDriver = "awslogs"

@@ -6,9 +6,9 @@
 
 ## Core Guarantees & Compliance
 
-1. **Zero Health Data On-Chain:** Hyperledger Besu stores only `bytes32` UUID hashes, SHA-256 encrypted report digests, consent event proofs, and request lifecycle events. Encrypted diagnostic reports and FHIR resources live off-chain in AWS S3 (`ap-south-1`) and PostgreSQL.
+1. **Zero Health Data On-Chain:** Hyperledger Besu stores only `bytes32` UUID hashes, SHA-256 encrypted report digests, consent event proofs, and request lifecycle events. Encrypted diagnostic report blobs live off-chain in paid **Neon Object Storage** (`ap-southeast-1`, S3-compatible endpoint `AWS_ENDPOINT_URL_S3`, client-side AES-256-GCM wrapped by AWS KMS `ap-south-1`) and PostgreSQL + PostGIS.
 2. **Pre-Acceptance Privacy:** Emergency broadcast requests exclude patient identity (`PatientCreate`/`CreateRequestPayload` forbids patient PII) until an accepting hospital is chosen and explicit DPDP consent is granted.
-3. **DPDP Act 2023 Compliance:** Consent-based hospital access (`status=granted`, unexpired, revocable immediately), India data residency validation (`ap-south-1` / `ap-south-2`), patient data export, correction, right-to-erasure (off-chain S3/FHIR/PII wiped while preserving non-PII on-chain hashes), consent history, and a breach-notification runbook.
+3. **DPDP Act 2023 & Paid Production Infrastructure:** Consent-based hospital access (`status=granted`, unexpired, revocable immediately), India KMS key custody (`ap-south-1` / `ap-south-2`), paid non-free compute & data tiers (AWS ECS Fargate + ElastiCache + Neon **Launch/Scale** Postgres & Object Storage with scale-to-zero disabled), patient data export, correction, right-to-erasure (off-chain Neon Object Storage/FHIR/PII wiped while preserving non-PII on-chain hashes), consent history, and a breach-notification runbook.
 
 ---
 
@@ -18,9 +18,9 @@
 - **Hospital Dashboard:** Next.js App Router (`frontend/`), TypeScript, Tailwind CSS, Leaflet + OpenStreetMap, WebSockets, `openapi-fetch`, Vitest
 - **Patient Android App:** Kotlin + Jetpack Compose (`mobile/`), MVVM, Hilt, Room offline cache, Retrofit/OkHttp, FCM, Hindi + English localization, Keycloak OAuth2 PKCE
 - **Auth & Interoperability:** Keycloak 26.0 (`hospitals` and `patients` realms, OAuth 2.0 + PKCE `S256`), external HIS Client Credentials (`/oauth/token`, `/oauth/jwks.json`), SMART on FHIR scopes, `fhir.resources.R4B` (`Patient`, `Observation`, `DiagnosticReport`, `DocumentReference`), swappable ABDM Sandbox/Production adapter
-- **Encrypted Storage & Secrets:** Client-side-style AES-256-GCM with per-report DEKs wrapped by AWS KMS (`ap-south-1`), AWS S3 + LocalStack for local dev, AWS Secrets Manager
+- **Encrypted Storage & Secrets:** Client-side-style AES-256-GCM with per-report DEKs wrapped by **AWS KMS (`ap-south-1`)**, ciphertext blobs stored in paid **Neon Object Storage** (`ap-southeast-1` via `AWS_ENDPOINT_URL_S3` & `boto3`; LocalStack S3/KMS for local dev), AWS Secrets Manager
 - **Permissioned Audit Chain:** 4-node Hyperledger Besu IBFT 2.0 network (`chainId: 1337`, zero gas fees), Solidity `0.8.24` + OpenZeppelin `AccessControl` & `ReentrancyGuard`, `web3.py` async retry queue, public verification endpoints (`/api/v1/verify/...`)
-- **Observability, Load Testing & IaC:** Prometheus (`/metrics`), Grafana dashboard & alert rules, Locust load test (`500` hospitals / `50` concurrent users), Terraform (`ap-south-1`), GitHub Actions CI/CD
+- **Observability, Load Testing & Paid IaC:** Prometheus (`/metrics`), Grafana dashboard & alert rules, Locust load test (`500` hospitals / `50` concurrent users), Terraform (`ap-south-1` ECS Fargate HA + Multi-AZ ElastiCache + KMS CMK paired with paid Neon Launch/Scale Postgres & Object Storage), GitHub Actions CI/CD
 
 ---
 
@@ -28,7 +28,7 @@
 
 ```text
 .
-├── backend/                  # FastAPI app, SQLAlchemy models, Alembic migrations (0001..0007), Celery, pytest suite
+├── backend/                  # FastAPI app, SQLAlchemy models, Alembic migrations (0001..0008), Celery, pytest suite
 ├── contracts/                # Hardhat Solidity contracts (HospitalRegistry, RequestLedger, ConsentRegistry, ReportRegistry)
 ├── docs/                     # Integration guide, threat model, DPDP breach runbook, pilot plan, go-live checklist
 ├── frontend/                 # Next.js Hospital Dashboard (live feed, request timeline/map, HIS developer onboarding, DPDP history)
@@ -37,7 +37,7 @@
 │   ├── keycloak/             # Exported hospitals-realm.json & patients-realm.json
 │   ├── localstack/           # LocalStack ap-south-1 S3 & KMS bootstrap script
 │   ├── observability/        # Prometheus config, alert rules, and Grafana provisioning/dashboards
-│   └── terraform/            # AWS ap-south-1 ECS Fargate, RDS PostGIS, ElastiCache, S3, KMS, Secrets Manager
+│   └── terraform/            # Paid AWS ap-south-1 ECS Fargate, ElastiCache, KMS, Secrets Manager + Neon Launch/Scale bindings
 ├── loadtest/                 # Locust benchmark (500 hospitals, 50 concurrent requests)
 ├── mobile/                   # Android Patient App (Kotlin + Jetpack Compose + Hilt + Room)
 ├── .github/workflows/        # CI/CD pipeline (lint, tests, audit scans, Hardhat, Next.js build, ECS deploy)

@@ -2,7 +2,7 @@
 
 Integrate your Hospital Information System (HIS), EMR, or Pharmacy ERP with MediLink in **5 steps**.
 
-All MediLink API traffic and encrypted diagnostic report metadata remain strictly inside India (`ap-south-1` / `ap-south-2`) in compliance with India's **DPDP Act 2023**.
+All MediLink API compute and AWS KMS key custody remain strictly inside India (`ap-south-1` / `ap-south-2`), while AES-256-GCM encrypted report ciphertexts may reside in paid **Neon Object Storage** (`ap-southeast-1`, never unencrypted) in compliance with India's **DPDP Act 2023**.
 
 ---
 
@@ -101,7 +101,7 @@ curl -sS -X POST "https://api.medilink.in/api/v1/requests" \
 
 ### C. Register Encrypted Report Metadata (`patient/DiagnosticReport.write`)
 
-Requires active **DPDP consent** granted by the patient and India S3 residency (`ap-south-1` / `ap-south-2`):
+Requires active **DPDP consent** granted by the patient and an approved encrypted storage region (`ap-south-1`, `ap-south-2`, or `ap-southeast-1` for Neon Object Storage):
 
 ```bash
 curl -sS -X POST "https://api.medilink.in/patient/reports" \

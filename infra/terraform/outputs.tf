@@ -2,8 +2,20 @@ output "alb_dns_name" {
   value = aws_lb.api.dns_name
 }
 
-output "s3_reports_bucket" {
-  value = aws_s3_bucket.reports.bucket
+output "storage_provider" {
+  value = var.use_neon_platform ? "neon" : "s3"
+}
+
+output "neon_plan" {
+  value = var.use_neon_platform ? var.neon_plan : null
+}
+
+output "neon_s3_endpoint_url" {
+  value = var.use_neon_platform ? var.neon_s3_endpoint_url : null
+}
+
+output "reports_bucket" {
+  value = var.use_neon_platform ? var.neon_s3_bucket : aws_s3_bucket.reports[0].bucket
 }
 
 output "kms_key_arn" {
@@ -11,7 +23,7 @@ output "kms_key_arn" {
 }
 
 output "rds_endpoint" {
-  value = aws_db_instance.postgres.endpoint
+  value = try(aws_db_instance.postgres[0].endpoint, "managed-via-neon-paid-platform")
 }
 
 output "redis_primary_endpoint" {

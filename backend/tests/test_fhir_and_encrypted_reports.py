@@ -625,3 +625,123 @@ def test_boto3_kms_s3_backend_localstack_protocol(test_settings) -> None:
         )
 
     assert decrypted == plaintext
+
+
+def test_boto3_hybrid_aws_kms_ap_south_1_and_neon_object_storage_roundtrip(test_settings) -> None:
+    """Verify hybrid AWS KMS (ap-south-1) + Neon Object Storage (ap-southeast-1) roundtrip."""
+    neon_settings = test_settings.model_copy(
+        update={
+            "DATA_RESIDENCY_REGION": "ap-south-1",
+            "AWS_REGION": "ap-south-1",
+            "AWS_ENDPOINT_URL": None,
+            "AWS_ACCESS_KEY_ID": "aws_kms_key",
+            "AWS_SECRET_ACCESS_KEY": "aws_kms_secret",
+            "STORAGE_PROVIDER": "neon",
+            "NEON_PLAN": "scale",
+            "ALLOW_NEON_SINGAPORE_RESIDENCY": True,
+            "AWS_ENDPOINT_URL_S3": "https://br-prod-main.storage.c-1.ap-southeast-1.aws.neon.tech",
+            "NEON_OBJECT_STORAGE_BUCKET": "medilink-reports-neon-ap-southeast-1",
+            "NEON_OBJECT_STORAGE_REGION": "ap-southeast-1",
+            "NEON_ACCESS_KEY_ID": "nak_live_test",
+            "NEON_SECRET_ACCESS_KEY": "nsk_live_test",
+        }
+    )
+    backend = Boto3KmsS3Backend(neon_settings)
+    assert backend._kms.meta.region_name == "ap-south-1"
+    assert backend._s3.meta.region_name == "ap-southeast-1"
+    assert (
+        backend._s3.meta.endpoint_url
+        == "https://br-prod-main.storage.c-1.ap-southeast-1.aws.neon.tech"
+    )
+
+    storage = EncryptedReportStorageService(backend, neon_settings)
+    dek = os.urandom(32)
+    wrapped_dek = b"aws-mumbai-kms-wrapped-dek"
+    report_id = uuid4()
+    patient_id = uuid4()
+    plaintext = b"%PDF-1.7 Encrypted Biopsy Report Payload"
+
+    kms_stub = Stubber(backend._kms)
+    s3_stub = Stubber(backend._s3)
+    captured_blob: dict[str, bytes] = {}
+
+    kms_stub.add_response(
+        "generate_data_key",
+        {
+            "CiphertextBlob": wrapped_dek,
+            "Plaintext": dek,
+            "KeyId": "arn:aws:kms:ap-south-1:111122223333:key/mumbai-cmk",
+        },
+        {
+            "KeyId": ANY,
+            "KeySpec": "AES_256",
+            "EncryptionContext": {
+                "app": "medilink",
+                "patient_id": str(patient_id),
+                "report_id": str(report_id),
+                "residency": "ap-south-1",
+            },
+        },
+    )
+    s3_stub.add_response(
+        "put_object",
+        {"ETag": '"neon-etag-1"'},
+        {
+            "Bucket": "medilink-reports-neon-ap-southeast-1",
+            "Key": ANY,
+            "Body": ANY,
+            "ContentType": "application/octet-stream",
+            "Metadata": ANY,
+        },
+    )
+
+    orig_put = backend._s3.put_object
+
+    def _capture_put(*args, **kwargs):
+        captured_blob["body"] = kwargs["Body"]
+        return orig_put(*args, **kwargs)
+
+    backend._s3.put_object = _capture_put
+
+    with kms_stub, s3_stub:
+        upload = storage.encrypt_and_upload(
+            report_id=report_id,
+            patient_id=patient_id,
+            plaintext_bytes=plaintext,
+            content_type="application/pdf",
+            filename="biopsy.pdf",
+        )
+        assert upload.s3_bucket == "medilink-reports-neon-ap-southeast-1"
+        assert upload.s3_region == "ap-southeast-1"
+
+        s3_stub.add_response(
+            "get_object",
+            {"Body": io.BytesIO(captured_blob["body"])},
+            {"Bucket": upload.s3_bucket, "Key": upload.s3_object_key},
+        )
+        kms_stub.add_response(
+            "decrypt",
+            {"Plaintext": dek, "KeyId": upload.kms_key_id},
+            {
+                "CiphertextBlob": wrapped_dek,
+                "EncryptionContext": {
+                    "app": "medilink",
+                    "patient_id": str(patient_id),
+                    "report_id": str(report_id),
+                    "residency": "ap-south-1",
+                },
+            },
+        )
+        decrypted = storage.fetch_and_decrypt(
+            report_id=report_id,
+            patient_id=patient_id,
+            s3_bucket=upload.s3_bucket,
+            s3_object_key=upload.s3_object_key,
+            s3_region=upload.s3_region,
+            encrypted_dek_b64=upload.encrypted_dek_b64,
+            content_type="application/pdf",
+            expected_sha256=upload.sha256_hash,
+        )
+
+    assert decrypted == plaintext
+    assert hashlib.sha256(captured_blob["body"]).hexdigest() == upload.sha256_hash

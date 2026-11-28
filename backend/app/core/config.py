@@ -8,9 +8,17 @@ from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ALLOWED_INDIA_REGIONS: frozenset[str] = frozenset({"ap-south-1", "ap-south-2"})
+ALLOWED_NEON_OBJECT_REGIONS: frozenset[str] = frozenset({"ap-southeast-1"})
+ALLOWED_ENCRYPTED_STORAGE_REGIONS: frozenset[str] = (
+    ALLOWED_INDIA_REGIONS | ALLOWED_NEON_OBJECT_REGIONS
+)
 _FOREIGN_CLOUD_REGION_PATTERN = re.compile(
     r"(?:^|[.-])(us|eu|ca|sa|me|af|il)-(?:north|south|east|west|central)-\d(?:[.-]|$)"
     r"|(?:^|[.-])ap-(?:northeast|southeast|east)-\d(?:[.-]|$)",
+    re.IGNORECASE,
+)
+_NEON_SINGAPORE_DB_PATTERN = re.compile(
+    r"\.ap-southeast-1\.aws\.neon\.tech",
     re.IGNORECASE,
 )
 
@@ -39,6 +47,17 @@ class Settings(BaseSettings):
     AWS_ENDPOINT_URL: str | None = None
     AWS_ACCESS_KEY_ID: str | None = None
     AWS_SECRET_ACCESS_KEY: str | None = None
+
+    # Neon Paid Platform (Launch/Scale) + Neon Object Storage (ap-southeast-1 ciphertext)
+    # Plaintext NEVER leaves India: DEKs are wrapped in AWS KMS (ap-south-1).
+    STORAGE_PROVIDER: Literal["s3", "neon", "localstack"] = "s3"
+    NEON_PLAN: Literal["launch", "scale"] = "scale"
+    ALLOW_NEON_SINGAPORE_RESIDENCY: bool = False
+    AWS_ENDPOINT_URL_S3: str | None = None
+    NEON_OBJECT_STORAGE_BUCKET: str | None = None
+    NEON_OBJECT_STORAGE_REGION: str = "ap-southeast-1"
+    NEON_ACCESS_KEY_ID: str | None = None
+    NEON_SECRET_ACCESS_KEY: str | None = None
     DPDP_REQUIRE_EXPLICIT_CONSENT: bool = True
 
     # PostgreSQL + PostGIS (SQLAlchemy 2.0 Async)
@@ -131,6 +150,46 @@ class Settings(BaseSettings):
         return f"{self.OAUTH_ISSUER_BASE_URL.rstrip('/')}/oauth"
 
     @property
+    def effective_s3_endpoint_url(self) -> str | None:
+        """Resolve S3 endpoint URL (Neon AWS_ENDPOINT_URL_S3 takes precedence for neon)."""
+        if self.STORAGE_PROVIDER == "neon":
+            return self.AWS_ENDPOINT_URL_S3 or self.AWS_ENDPOINT_URL
+        return self.AWS_ENDPOINT_URL
+
+    @property
+    def effective_s3_region(self) -> str:
+        """Resolve bucket region (ap-southeast-1 for Neon Object Storage, else AWS_REGION)."""
+        if self.STORAGE_PROVIDER == "neon":
+            return self.NEON_OBJECT_STORAGE_REGION
+        return self.AWS_REGION
+
+    @property
+    def effective_s3_bucket(self) -> str:
+        """Resolve encrypted report bucket name for the active storage provider."""
+        if self.STORAGE_PROVIDER == "neon" and self.NEON_OBJECT_STORAGE_BUCKET:
+            return self.NEON_OBJECT_STORAGE_BUCKET
+        return self.AWS_S3_BUCKET
+
+    @property
+    def effective_s3_access_key_id(self) -> str | None:
+        """Resolve S3 access key (Neon `nak_...` key or AWS access key)."""
+        if self.STORAGE_PROVIDER == "neon":
+            return self.NEON_ACCESS_KEY_ID or self.AWS_ACCESS_KEY_ID
+        return self.AWS_ACCESS_KEY_ID
+
+    @property
+    def effective_s3_secret_access_key(self) -> str | None:
+        """Resolve S3 secret key (Neon `nsk_...` key or AWS secret key)."""
+        if self.STORAGE_PROVIDER == "neon":
+            return self.NEON_SECRET_ACCESS_KEY or self.AWS_SECRET_ACCESS_KEY
+        return self.AWS_SECRET_ACCESS_KEY
+
+    @property
+    def effective_s3_addressing_style(self) -> str:
+        """Use virtual-hosted S3 style for Neon Object Storage and path style for LocalStack."""
+        return "virtual" if self.STORAGE_PROVIDER == "neon" else "path"
+
+    @property
     def realm_jwks_map(self) -> dict[str, str]:
         """Map trusted JWT issuers to their JWKS endpoints."""
         return {
@@ -160,10 +219,32 @@ class Settings(BaseSettings):
             )
 
         if _FOREIGN_CLOUD_REGION_PATTERN.search(self.DATABASE_URL):
-            raise ValueError(
-                "DATABASE_URL appears to reference a non-India cloud region, "
-                "which violates DPDP Act 2023 data residency requirements."
+            is_approved_neon_sg = (
+                self.ALLOW_NEON_SINGAPORE_RESIDENCY
+                and bool(_NEON_SINGAPORE_DB_PATTERN.search(self.DATABASE_URL))
             )
+            if not is_approved_neon_sg:
+                raise ValueError(
+                    "DATABASE_URL appears to reference a non-India cloud region, "
+                    "which violates DPDP Act 2023 data residency requirements."
+                )
+
+        if self.STORAGE_PROVIDER == "neon":
+            if self.NEON_OBJECT_STORAGE_REGION not in ALLOWED_NEON_OBJECT_REGIONS:
+                raise ValueError(
+                    f"NEON_OBJECT_STORAGE_REGION must be {sorted(ALLOWED_NEON_OBJECT_REGIONS)} "
+                    f"(closest Neon region to India), got '{self.NEON_OBJECT_STORAGE_REGION}'."
+                )
+            endpoint = self.effective_s3_endpoint_url
+            if self.APP_ENV == "production" and not endpoint:
+                raise ValueError(
+                    "AWS_ENDPOINT_URL_S3 must be set when STORAGE_PROVIDER='neon' in production."
+                )
+            if endpoint and (self.APP_ENV == "production" or self.REQUIRE_TLS_ENDPOINTS):
+                if not endpoint.startswith("https://"):
+                    raise ValueError(
+                        "Neon Object Storage AWS_ENDPOINT_URL_S3 must use https:// under TLS mode."
+                    )
 
         if self.ACCESS_TOKEN_TTL_SECONDS > self.MAX_TOKEN_TTL_SECONDS:
             raise ValueError(

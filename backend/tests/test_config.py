@@ -52,3 +52,49 @@ def test_production_cannot_disable_explicit_dpdp_consent() -> None:
     """Production mode must enforce explicit patient consent."""
     with pytest.raises(ValidationError, match="cannot be disabled in production"):
         Settings(APP_ENV="production", DPDP_REQUIRE_EXPLICIT_CONSENT=False)
+
+
+def test_neon_paid_singapore_object_storage_and_postgres_accepted() -> None:
+    """Paid Neon Launch/Scale in ap-southeast-1 pairs cleanly with India ap-south-1 KMS."""
+    settings = Settings(
+        APP_ENV="production",
+        DATA_RESIDENCY_REGION="ap-south-1",
+        AWS_REGION="ap-south-1",
+        STORAGE_PROVIDER="neon",
+        NEON_PLAN="scale",
+        ALLOW_NEON_SINGAPORE_RESIDENCY=True,
+        AWS_ENDPOINT_URL_S3="https://br-prod-main.storage.c-1.ap-southeast-1.aws.neon.tech",
+        NEON_OBJECT_STORAGE_BUCKET="medilink-reports-neon-ap-southeast-1",
+        NEON_OBJECT_STORAGE_REGION="ap-southeast-1",
+        DATABASE_URL="postgresql+asyncpg://user:pass@ep-cool-darkness.ap-southeast-1.aws.neon.tech/medilink",
+        KEYCLOAK_SERVER_URL="https://auth.medilink.in",
+        OAUTH_ISSUER_BASE_URL="https://api.medilink.in",
+        ABDM_BASE_URL="https://live.abdm.gov.in",
+        CORS_ORIGINS=["https://dashboard.medilink.in"],
+    )
+    assert settings.effective_s3_region == "ap-southeast-1"
+    assert settings.effective_s3_bucket == "medilink-reports-neon-ap-southeast-1"
+    assert (
+        settings.effective_s3_endpoint_url
+        == "https://br-prod-main.storage.c-1.ap-southeast-1.aws.neon.tech"
+    )
+    assert settings.effective_s3_addressing_style == "virtual"
+
+
+def test_neon_us_or_non_tls_storage_region_is_rejected() -> None:
+    """Reject Neon Object Storage outside ap-southeast-1 and enforce HTTPS in prod."""
+    with pytest.raises(ValidationError, match="NEON_OBJECT_STORAGE_REGION"):
+        Settings(
+            STORAGE_PROVIDER="neon",
+            NEON_OBJECT_STORAGE_REGION="us-east-2",
+        )
+    with pytest.raises(ValidationError, match="https://"):
+        Settings(
+            APP_ENV="production",
+            STORAGE_PROVIDER="neon",
+            AWS_ENDPOINT_URL_S3="http://insecure.storage.c-1.ap-southeast-1.aws.neon.tech",
+            KEYCLOAK_SERVER_URL="https://auth.medilink.in",
+            OAUTH_ISSUER_BASE_URL="https://api.medilink.in",
+            ABDM_BASE_URL="https://live.abdm.gov.in",
+            CORS_ORIGINS=["https://dashboard.medilink.in"],
+        )

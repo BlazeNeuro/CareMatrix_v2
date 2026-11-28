@@ -16,7 +16,7 @@ class PatientReport(Base):
     __tablename__ = "patient_reports"
     __table_args__ = (
         CheckConstraint(
-            "s3_region IN ('ap-south-1', 'ap-south-2')",
+            "s3_region IN ('ap-south-1', 'ap-south-2', 'ap-southeast-1')",
             name="india_data_residency_s3_region",
         ),
     )

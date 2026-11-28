@@ -18,7 +18,12 @@ from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from fastapi import Depends
 
-from app.core.config import ALLOWED_INDIA_REGIONS, Settings, get_settings
+from app.core.config import (
+    ALLOWED_ENCRYPTED_STORAGE_REGIONS,
+    ALLOWED_INDIA_REGIONS,
+    Settings,
+    get_settings,
+)
 
 ENCRYPTION_ALGORITHM = "AES-256-GCM"
 
@@ -96,29 +101,53 @@ class KmsS3Backend(Protocol):
 
 
 class Boto3KmsS3Backend:
-    """Production / LocalStack AWS KMS + S3 implementation pinned to India region."""
+    """Production AWS KMS (India ap-south-1) + S3 / Neon Object Storage / LocalStack backend."""
 
     def __init__(self, settings: Settings) -> None:
         if settings.AWS_REGION not in ALLOWED_INDIA_REGIONS:
             raise ValueError(
-                f"S3/KMS operations require India residency ({sorted(ALLOWED_INDIA_REGIONS)})."
+                f"KMS key wrapping requires India residency ({sorted(ALLOWED_INDIA_REGIONS)})."
             )
+        allowed_s3 = (
+            ALLOWED_ENCRYPTED_STORAGE_REGIONS
+            if settings.STORAGE_PROVIDER == "neon"
+            else ALLOWED_INDIA_REGIONS
+        )
+        s3_region = settings.effective_s3_region
+        if s3_region not in allowed_s3:
+            raise ValueError(
+                f"S3 storage region '{s3_region}' is outside approved regions "
+                f"({sorted(allowed_s3)})."
+            )
+
         self._region = settings.AWS_REGION
-        client_kwargs: dict[str, Any] = {
-            "region_name": self._region,
-            "config": BotoConfig(
-                retries={"max_attempts": 3, "mode": "standard"},
-                s3={"addressing_style": "path"},
-            ),
+        self._s3_region = s3_region
+
+        kms_kwargs: dict[str, Any] = {
+            "region_name": settings.AWS_REGION,
+            "config": BotoConfig(retries={"max_attempts": 3, "mode": "standard"}),
         }
         if settings.AWS_ENDPOINT_URL:
-            client_kwargs["endpoint_url"] = settings.AWS_ENDPOINT_URL
+            kms_kwargs["endpoint_url"] = settings.AWS_ENDPOINT_URL
         if settings.AWS_ACCESS_KEY_ID and settings.AWS_SECRET_ACCESS_KEY:
-            client_kwargs["aws_access_key_id"] = settings.AWS_ACCESS_KEY_ID
-            client_kwargs["aws_secret_access_key"] = settings.AWS_SECRET_ACCESS_KEY
+            kms_kwargs["aws_access_key_id"] = settings.AWS_ACCESS_KEY_ID
+            kms_kwargs["aws_secret_access_key"] = settings.AWS_SECRET_ACCESS_KEY
 
-        self._kms = boto3.client("kms", **client_kwargs)
-        self._s3 = boto3.client("s3", **client_kwargs)
+        s3_kwargs: dict[str, Any] = {
+            "region_name": s3_region,
+            "config": BotoConfig(
+                retries={"max_attempts": 3, "mode": "standard"},
+                s3={"addressing_style": settings.effective_s3_addressing_style},
+            ),
+        }
+        if settings.effective_s3_endpoint_url:
+            s3_kwargs["endpoint_url"] = settings.effective_s3_endpoint_url
+        if settings.effective_s3_access_key_id and settings.effective_s3_secret_access_key:
+            s3_kwargs["aws_access_key_id"] = settings.effective_s3_access_key_id
+            s3_kwargs["aws_secret_access_key"] = settings.effective_s3_secret_access_key
+
+        self._kms = boto3.client("kms", **kms_kwargs)
+        self._s3 = boto3.client("s3", **s3_kwargs)
 
     def generate_data_key(
         self,
@@ -295,13 +324,16 @@ class EncryptedReportStorageService:
         content_type: str,
         filename: str,
     ) -> EncryptedUploadResult:
-        """Encrypt bytes locally with a unique DEK, wrap via KMS, hash, and put to S3."""
-        region = self._settings.AWS_REGION
-        bucket = self._settings.AWS_S3_BUCKET
+        """Encrypt bytes locally with a unique DEK, wrap via KMS, hash, and put to S3/Neon."""
+        s3_region = self._settings.effective_s3_region
+        kms_region = (
+            s3_region if s3_region in ALLOWED_INDIA_REGIONS else self._settings.AWS_REGION
+        )
+        bucket = self._settings.effective_s3_bucket
         kms_context = self._kms_context(
             patient_id=patient_id,
             report_id=report_id,
-            region=region,
+            region=kms_region,
         )
         dek, wrapped_dek, resolved_key_id = self._backend.generate_data_key(
             key_id=self._settings.AWS_KMS_KEY_ID,
@@ -330,14 +362,15 @@ class EncryptedReportStorageService:
                 "report-id": str(report_id),
                 "sha256": sha256_hash,
                 "encryption-alg": ENCRYPTION_ALGORITHM,
-                "residency": region,
+                "residency": kms_region,
+                "storage-region": s3_region,
             },
         )
 
         return EncryptedUploadResult(
             s3_bucket=bucket,
             s3_object_key=s3_key,
-            s3_region=region,
+            s3_region=s3_region,
             sha256_hash=sha256_hash,
             encrypted_dek_b64=base64.b64encode(wrapped_dek).decode("ascii"),
             kms_key_id=resolved_key_id,
@@ -358,9 +391,12 @@ class EncryptedReportStorageService:
         content_type: str,
         expected_sha256: str,
     ) -> bytes:
-        """Fetch ciphertext from S3, verify SHA-256 + GCM tag, unwrap DEK, and decrypt."""
-        if s3_region not in ALLOWED_INDIA_REGIONS:
-            raise ValueError("Refusing access to object outside approved India AWS regions.")
+        """Fetch ciphertext from S3/Neon, verify SHA-256 + GCM tag, unwrap DEK, and decrypt."""
+        if s3_region not in ALLOWED_ENCRYPTED_STORAGE_REGIONS:
+            raise ValueError(
+                f"Refusing access to object outside approved encrypted storage regions "
+                f"({sorted(ALLOWED_ENCRYPTED_STORAGE_REGIONS)})."
+            )
 
         encrypted_blob = self._backend.get_object(bucket=s3_bucket, key=s3_object_key)
         actual_sha256 = hashlib.sha256(encrypted_blob).hexdigest()
@@ -373,12 +409,15 @@ class EncryptedReportStorageService:
             raise TamperDetectedError("Encrypted object payload truncated.")
 
         wrapped_dek = base64.b64decode(encrypted_dek_b64)
+        kms_region = (
+            s3_region if s3_region in ALLOWED_INDIA_REGIONS else self._settings.AWS_REGION
+        )
         dek = self._backend.decrypt_data_key(
             wrapped_dek=wrapped_dek,
             encryption_context=self._kms_context(
                 patient_id=patient_id,
                 report_id=report_id,
-                region=s3_region,
+                region=kms_region,
             ),
         )
 
@@ -428,12 +467,17 @@ class EncryptedReportStorageService:
         if encrypted_dek_b64 and len(encrypted_blob) > 12:
             try:
                 wrapped_dek = base64.b64decode(encrypted_dek_b64)
+                kms_region = (
+                    s3_region
+                    if s3_region in ALLOWED_INDIA_REGIONS
+                    else self._settings.AWS_REGION
+                )
                 dek = self._backend.decrypt_data_key(
                     wrapped_dek=wrapped_dek,
                     encryption_context=self._kms_context(
                         patient_id=patient_id,
                         report_id=report_id,
-                        region=s3_region,
+                        region=kms_region,
                     ),
                 )
                 aad = self._aad(
@@ -482,7 +526,10 @@ def get_report_storage_service(
     resolved = settings or get_settings()
     with _storage_lock:
         if _default_storage_service is None:
-            if resolved.APP_ENV == "test" and not resolved.AWS_ENDPOINT_URL:
+            has_external_endpoint = bool(
+                resolved.AWS_ENDPOINT_URL or resolved.AWS_ENDPOINT_URL_S3
+            )
+            if resolved.APP_ENV == "test" and not has_external_endpoint:
                 backend: KmsS3Backend = InMemoryKmsS3Backend()
             else:
                 backend = Boto3KmsS3Backend(resolved)

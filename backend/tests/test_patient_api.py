@@ -370,7 +370,23 @@ async def test_patient_reports_read_only_and_india_residency_constraint(
         assert detail_resp.status_code == 200
         assert detail_resp.json()["title"] == "Complete Blood Count & Oncology Panel"
 
-    # DB CheckConstraint rejects non-India S3 region
+    # DB CheckConstraint allows Neon Object Storage Singapore region (encrypted ciphertext only)
+    neon_report = PatientReport(
+        patient_id=patient.id,
+        hospital_id=hosp.id,
+        fhir_resource_type="DiagnosticReport",
+        title="Neon Encrypted Panel",
+        summary="Encrypted with AWS KMS ap-south-1 DEK",
+        report_date=datetime.now(UTC),
+        s3_bucket="medilink-reports-neon-ap-southeast-1",
+        s3_object_key=f"patients/{patient.id}/{uuid4()}.enc",
+        s3_region="ap-southeast-1",
+        sha256_hash="c" * 64,
+    )
+    db_session.add(neon_report)
+    await db_session.flush()
+
+    # DB CheckConstraint rejects non-approved S3 regions such as us-east-1
     foreign_report = PatientReport(
         patient_id=patient.id,
         hospital_id=hosp.id,

@@ -90,7 +90,7 @@ class CreatePatientReportPayload(BaseModel):
     report_date: datetime
     s3_bucket: str = Field(default="medilink-reports-ap-south-1", min_length=3, max_length=255)
     s3_object_key: str = Field(min_length=5, max_length=512)
-    s3_region: Literal["ap-south-1", "ap-south-2"] = "ap-south-1"
+    s3_region: Literal["ap-south-1", "ap-south-2", "ap-southeast-1"] = "ap-south-1"
     sha256_hash: str = Field(pattern=r"^[a-fA-F0-9]{64}$")
 
 

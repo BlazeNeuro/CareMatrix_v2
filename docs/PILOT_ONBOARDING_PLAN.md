@@ -1,12 +1,12 @@
 # MediLink Pilot Onboarding Plan (First 2 Delhi-NCR Hospitals)
 
 ## Objective
-Onboard the first 2 partner hospitals (**Hospital A: AIIMS Delhi Trauma & Oncology Wing** and **Hospital B: Safdarjung Regional Medical Centre**) over a 4-week controlled clinical pilot in `ap-south-1`.
+Onboard the first 2 partner hospitals (**Hospital A: AIIMS Delhi Trauma & Oncology Wing** and **Hospital B: Safdarjung Regional Medical Centre**) over a 4-week controlled clinical pilot on paid **AWS ECS Fargate (`ap-south-1`) + Paid Neon Scale Postgres & Object Storage (`ap-southeast-1`)**.
 
 ---
 
 ## Week 1: Legal, DPDP & Security Sign-Off
-- Execute Data Processing Agreements (DPA) compliant with **DPDP Act 2023** (`ap-south-1` data residency, zero offshore backups).
+- Execute Data Processing Agreements (DPA) compliant with **DPDP Act 2023** (`ap-south-1` AWS KMS key custody; only client-side AES-256-GCM encrypted report blobs stored in Neon Object Storage `ap-southeast-1`; zero free tiers / auto-suspend disabled).
 - Appoint Hospital Data Protection Liaison + IT Point of Contact at each site.
 - Register both hospitals' verified coordinates and emergency desk contacts in PostgreSQL + anchor verification via `HospitalRegistry.addHospital(...)` on Besu.
 

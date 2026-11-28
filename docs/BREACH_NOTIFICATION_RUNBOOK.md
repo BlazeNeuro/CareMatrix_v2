@@ -8,7 +8,7 @@
 1. **Alert Triggers:**
    - Prometheus alert `MediLinkReportTamperDetected` (`medilink_tamper_detected_total > 0`)
    - Unexpected spike in `medilink_consent_denied_total` or `auth_jwt_rejected` in `audit_events`
-   - CloudTrail / GuardDuty anomaly in AWS `ap-south-1` (KMS decrypt spike or S3 access outside ECS task role)
+   - CloudTrail / GuardDuty anomaly in AWS `ap-south-1` (KMS decrypt spike outside ECS task role) or anomalous **Neon Object Storage** (`AWS_ENDPOINT_URL_S3`) access in Neon Console audit logs
 2. **Initial Classification (Incident Commander + DPO):**
    - Confirm whether **Personal Health Information (PHI)**, **KMS-wrapped DEKs**, or **OAuth2 signing keys / credentials** were exposed.
    - Open an immutable incident log outside the compromised environment.
@@ -17,9 +17,9 @@
 1. **Revoke Compromised Credentials:**
    - External HIS clients: `DELETE /api/v1/developer/clients/{client_id}` (returns `401` immediately on `/oauth/token`).
    - Keycloak sessions: revoke active refresh tokens in `hospitals` & `patients` realms and rotate realm RSA keys (JWKS automatically switches to new `kid`).
-   - KMS/S3: attach deny policy on suspected IAM principal without deleting forensic CloudTrail logs.
+   - KMS & Storage: attach deny policy on suspected IAM principal for AWS KMS `ap-south-1` without deleting CloudTrail logs, and revoke compromised Neon branch storage credentials (`nak_live_...`) via Neon Console / `neon credentials revoke`.
 2. **Preserve Forensic Evidence:**
-   - Snapshot RDS PostgreSQL (`ap-south-1`), export `audit_events`, and query `/api/v1/verify/report/{report_id}` against Hyperledger Besu IBFT 2.0 `ReportRegistry` to identify exact tamper window.
+   - Create a Neon instant point-in-time branch snapshot (`neon branches create`), export `audit_events`, and query `/api/v1/verify/report/{report_id}` against Hyperledger Besu IBFT 2.0 `ReportRegistry` to identify exact tamper window.
 
 ## 3. Mandatory Statutory Notifications (T+2 to T+6 hours)
 1. **CERT-In Notification (Within 6 Hours of Awareness):**
