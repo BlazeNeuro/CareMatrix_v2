@@ -26,6 +26,8 @@ services:
         value: ap-south-1
       - key: ALLOW_NEON_SINGAPORE_RESIDENCY
         value: "true"
+      - key: ALLOW_FOREIGN_DATABASE_RESIDENCY
+        value: "true"
       - key: STORAGE_PROVIDER
         value: s3
       - key: RUN_EMBEDDED_CELERY

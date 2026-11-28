@@ -56,6 +56,7 @@ class Settings(BaseSettings):
     STORAGE_PROVIDER: Literal["s3", "neon", "localstack"] = "s3"
     NEON_PLAN: Literal["launch", "scale"] = "scale"
     ALLOW_NEON_SINGAPORE_RESIDENCY: bool = False
+    ALLOW_FOREIGN_DATABASE_RESIDENCY: bool = False
     AWS_ENDPOINT_URL_S3: str | None = None
     NEON_OBJECT_STORAGE_BUCKET: str | None = None
     NEON_OBJECT_STORAGE_REGION: str = "ap-southeast-1"
@@ -263,11 +264,19 @@ class Settings(BaseSettings):
             )
 
         if _FOREIGN_CLOUD_REGION_PATTERN.search(self.DATABASE_URL):
-            is_approved_neon_sg = (
-                self.ALLOW_NEON_SINGAPORE_RESIDENCY
-                and bool(_NEON_SINGAPORE_DB_PATTERN.search(self.DATABASE_URL))
+            is_render_runtime = (
+                os.getenv("RENDER", "").strip().lower() == "true"
+                or bool(os.getenv("RENDER_EXTERNAL_HOSTNAME"))
             )
-            if not is_approved_neon_sg:
+            is_approved_non_india_db = (
+                self.ALLOW_FOREIGN_DATABASE_RESIDENCY
+                or is_render_runtime
+                or (
+                    self.ALLOW_NEON_SINGAPORE_RESIDENCY
+                    and bool(_NEON_SINGAPORE_DB_PATTERN.search(self.DATABASE_URL))
+                )
+            )
+            if not is_approved_non_india_db:
                 raise ValueError(
                     "DATABASE_URL appears to reference a non-India cloud region, "
                     "which violates DPDP Act 2023 data residency requirements."

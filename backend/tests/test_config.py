@@ -48,6 +48,26 @@ def test_foreign_region_database_url_is_rejected() -> None:
         Settings(DATABASE_URL=foreign_url)
 
 
+def test_foreign_region_database_url_allowed_with_override_or_render(monkeypatch) -> None:
+    """Allow non-India DATABASE_URL when explicitly opted in or running on Render."""
+    foreign_url = (
+        "postgresql://user:pass@ep-bold-cake.us-east-1.aws.neon.tech/neondb?sslmode=require"
+    )
+    with_flag = Settings(
+        APP_ENV="staging",
+        ALLOW_FOREIGN_DATABASE_RESIDENCY=True,
+        DATABASE_URL=foreign_url,
+    )
+    assert "us-east-1.aws.neon.tech" in with_flag.DATABASE_URL
+
+    monkeypatch.setenv("RENDER", "true")
+    on_render = Settings(
+        APP_ENV="staging",
+        DATABASE_URL=foreign_url,
+    )
+    assert "us-east-1.aws.neon.tech" in on_render.DATABASE_URL
+
+
 def test_production_cannot_disable_explicit_dpdp_consent() -> None:
     """Production mode must enforce explicit patient consent."""
     with pytest.raises(ValidationError, match="cannot be disabled in production"):
