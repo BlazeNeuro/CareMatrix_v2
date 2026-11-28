@@ -1,0 +1,50 @@
+# Python / Backend
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+backend/venv/
+.venv/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Node / Frontend
+node_modules/
+.next/
+out/
+
+# Android / Gradle
+.gradle/
+mobile/.gradle/
+mobile/build/
+mobile/app/build/
+local.properties
+
+# Hardhat / Solidity build outputs
+contracts/artifacts/
+contracts/cache/
+contracts/typechain-types/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+
+# Docker / Local data
+.docker/
+*.log
+*.sqlite3
+*.db
+
+# IDE
+.vscode/
+.idea/
+.DS_Store

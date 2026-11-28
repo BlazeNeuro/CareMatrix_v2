@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MediLink Patient</string>
+    <string name="login_title">Patient Sign In</string>
+    <string name="login_subtitle">Enter phone number and OTP (Dev OTP: 123456)</string>
+    <string name="phone_label">Phone Number (+91)</string>
+    <string name="name_label">Full Name (for new users)</string>
+    <string name="otp_label">One-Time Password (OTP)</string>
+    <string name="sign_in_cta">Continue</string>
+    <string name="nav_request">Request</string>
+    <string name="nav_reports">Reports</string>
+    <string name="nav_consents">Consents</string>
+    <string name="nav_settings">Settings</string>
+    <string name="choose_hospital">Choose This Hospital</string>
+    <string name="hospital_chosen">Hospital Chosen</string>
+    <string name="revoke_consent">Revoke Access</string>
+    <string name="offline_banner">Offline mode: showing cached data</string>
+</resources>

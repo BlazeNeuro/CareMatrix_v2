@@ -1,0 +1,38 @@
+groups:
+  - name: medilink-reliability-alerts
+    rules:
+      - alert: MediLinkFailedBroadcastsHigh
+        expr: increase(medilink_broadcast_failed_total[5m]) > 3
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "MediLink emergency broadcast failures detected"
+          description: "More than 3 emergency request broadcasts failed in the last 5 minutes."
+
+      - alert: MediLinkChainQueueBacklogHigh
+        expr: medilink_chain_queue_backlog > 50
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Hyperledger Besu audit queue backlog growing"
+          description: "More than 50 audit_events are pending Besu confirmation for >5 minutes."
+
+      - alert: MediLinkReportTamperDetected
+        expr: increase(medilink_tamper_detected_total[5m]) > 0
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "CRITICAL: Encrypted report SHA-256 / GCM tamper detected"
+          description: "At least one S3 encrypted report failed integrity verification."
+
+      - alert: MediLinkApi5xxSpike
+        expr: sum(rate(medilink_http_requests_total{status=~"5.."}[5m])) > 0.5
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: "MediLink API 5xx error rate elevated"
+          description: "API server is returning 5xx responses above threshold."

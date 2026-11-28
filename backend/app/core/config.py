@@ -1,0 +1,202 @@
+"""Application settings with DPDP Act 2023 India data residency & OAuth2 rules."""
+
+import re
+from functools import lru_cache
+from typing import Literal
+
+from pydantic import Field, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+ALLOWED_INDIA_REGIONS: frozenset[str] = frozenset({"ap-south-1", "ap-south-2"})
+_FOREIGN_CLOUD_REGION_PATTERN = re.compile(
+    r"(?:^|[.-])(us|eu|ca|sa|me|af|il)-(?:north|south|east|west|central)-\d(?:[.-]|$)"
+    r"|(?:^|[.-])ap-(?:northeast|southeast|east)-\d(?:[.-]|$)",
+    re.IGNORECASE,
+)
+
+
+class Settings(BaseSettings):
+    """Typed environment settings validated at startup."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    APP_NAME: str = "MediLink API"
+    APP_ENV: Literal["development", "test", "staging", "production"] = "development"
+    DEBUG: bool = False
+    API_V1_PREFIX: str = "/api/v1"
+    LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+    LOG_JSON: bool = True
+
+    # DPDP Act 2023: India data residency & explicit consent
+    DATA_RESIDENCY_REGION: str = "ap-south-1"
+    AWS_REGION: str = "ap-south-1"
+    AWS_S3_BUCKET: str = "medilink-reports-ap-south-1"
+    AWS_KMS_KEY_ID: str = "alias/medilink-reports-dev"
+    AWS_ENDPOINT_URL: str | None = None
+    AWS_ACCESS_KEY_ID: str | None = None
+    AWS_SECRET_ACCESS_KEY: str | None = None
+    DPDP_REQUIRE_EXPLICIT_CONSENT: bool = True
+
+    # PostgreSQL + PostGIS (SQLAlchemy 2.0 Async)
+    DATABASE_URL: str = (
+        "postgresql+asyncpg://medilink:medilink_dev_secret@localhost:5433/medilink"
+    )
+    DB_POOL_SIZE: int = Field(default=10, ge=1, le=100)
+    DB_MAX_OVERFLOW: int = Field(default=20, ge=0, le=100)
+
+    # Redis & Celery
+    REDIS_URL: str = "redis://localhost:6379/0"
+    CELERY_BROKER_URL: str = "redis://localhost:6379/1"
+    CELERY_RESULT_BACKEND: str = "redis://localhost:6379/2"
+    CELERY_TASK_ALWAYS_EAGER: bool = False
+
+    # Notification providers (plug real keys via env in production)
+    FCM_SERVER_KEY: str | None = None
+    MSG91_AUTH_KEY: str | None = None
+    MSG91_SENDER_ID: str = "MEDLNK"
+
+    # Keycloak OAuth2 / OIDC (Realms: hospitals and patients)
+    KEYCLOAK_SERVER_URL: str = "http://localhost:8080"
+    KEYCLOAK_REALM: str = "hospitals"
+    KEYCLOAK_HOSPITALS_REALM: str = "hospitals"
+    KEYCLOAK_PATIENTS_REALM: str = "patients"
+    KEYCLOAK_AUDIENCE: str = "medilink-backend"
+    KEYCLOAK_JWKS_CACHE_TTL_SECONDS: int = Field(default=300, ge=10, le=86400)
+
+    # External Client Credentials OAuth2 token issuance & rate limiting
+    OAUTH_ISSUER_BASE_URL: str = "http://localhost:8000"
+    OAUTH_RSA_PRIVATE_KEY_PEM: str | None = None
+    ACCESS_TOKEN_TTL_SECONDS: int = Field(default=900, ge=60, le=3600)
+    MAX_TOKEN_TTL_SECONDS: int = Field(default=900, ge=60, le=3600)
+    RATE_LIMIT_TOKEN_PER_MINUTE: int = Field(default=20, ge=1, le=1000)
+    RATE_LIMIT_API_PER_MINUTE: int = Field(default=120, ge=1, le=10000)
+
+    # Hyperledger Besu Audit Layer
+    BESU_ENABLED: bool = False
+    BESU_RPC_URL: str = "http://localhost:8545"
+    BESU_CHAIN_ID: int = 1337
+    BESU_SIGNER_PRIVATE_KEY: str | None = None
+    BESU_HOSPITAL_REGISTRY_ADDRESS: str | None = None
+    BESU_REQUEST_LEDGER_ADDRESS: str | None = None
+    BESU_CONSENT_REGISTRY_ADDRESS: str | None = None
+    BESU_REPORT_REGISTRY_ADDRESS: str | None = None
+    BESU_DEPLOYMENTS_FILE: str | None = None
+    CHAIN_RETRY_MAX_ATTEMPTS: int = Field(default=5, ge=1, le=20)
+    CHAIN_RETRY_BASE_SECONDS: int = Field(default=15, ge=1, le=600)
+
+    # ABDM Sandbox / Gateway Integration
+    ABDM_MODE: Literal["sandbox", "production"] = "sandbox"
+    ABDM_BASE_URL: str = "https://dev.abdm.gov.in/gateway"
+    ABDM_CM_ID: str = "sbx"
+    ABDM_CLIENT_ID: str | None = None
+    ABDM_CLIENT_SECRET: str | None = None
+
+    # AWS Secrets Manager & TLS / CORS Hardening
+    AWS_SECRETS_MANAGER_SECRET_ID: str | None = None
+    REQUIRE_TLS_ENDPOINTS: bool = False
+
+    # CORS
+    CORS_ORIGINS: list[str] = ["http://localhost:3000"]
+
+    @property
+    def keycloak_issuer(self) -> str:
+        """Return canonical OIDC issuer URL for the primary Keycloak realm."""
+        base = self.KEYCLOAK_SERVER_URL.rstrip("/")
+        return f"{base}/realms/{self.KEYCLOAK_HOSPITALS_REALM}"
+
+    @property
+    def keycloak_jwks_url(self) -> str:
+        """Return JWKS endpoint URL for the primary Keycloak realm."""
+        return f"{self.keycloak_issuer}/protocol/openid-connect/certs"
+
+    @property
+    def hospitals_issuer(self) -> str:
+        """Return canonical issuer URL for the Keycloak hospitals realm."""
+        base = self.KEYCLOAK_SERVER_URL.rstrip("/")
+        return f"{base}/realms/{self.KEYCLOAK_HOSPITALS_REALM}"
+
+    @property
+    def patients_issuer(self) -> str:
+        """Return canonical issuer URL for the Keycloak patients realm."""
+        base = self.KEYCLOAK_SERVER_URL.rstrip("/")
+        return f"{base}/realms/{self.KEYCLOAK_PATIENTS_REALM}"
+
+    @property
+    def oauth_issuer(self) -> str:
+        """Return issuer URL for locally minted Client Credentials JWTs."""
+        return f"{self.OAUTH_ISSUER_BASE_URL.rstrip('/')}/oauth"
+
+    @property
+    def realm_jwks_map(self) -> dict[str, str]:
+        """Map trusted JWT issuers to their JWKS endpoints."""
+        return {
+            self.hospitals_issuer: f"{self.hospitals_issuer}/protocol/openid-connect/certs",
+            self.patients_issuer: f"{self.patients_issuer}/protocol/openid-connect/certs",
+        }
+
+    @model_validator(mode="after")
+    def validate_dpdp_compliance(self) -> "Settings":
+        """Enforce India data residency, mandatory consent, and token TTL bounds."""
+        if self.DATA_RESIDENCY_REGION not in ALLOWED_INDIA_REGIONS:
+            raise ValueError(
+                f"DATA_RESIDENCY_REGION must be an Indian region "
+                f"({sorted(ALLOWED_INDIA_REGIONS)}), got '{self.DATA_RESIDENCY_REGION}'."
+            )
+
+        if self.AWS_REGION not in ALLOWED_INDIA_REGIONS:
+            raise ValueError(
+                f"AWS_REGION must be an Indian region ({sorted(ALLOWED_INDIA_REGIONS)}) "
+                f"to comply with India's DPDP Act 2023, got '{self.AWS_REGION}'."
+            )
+
+        if self.AWS_REGION != self.DATA_RESIDENCY_REGION:
+            raise ValueError(
+                f"AWS_REGION ('{self.AWS_REGION}') must match DATA_RESIDENCY_REGION "
+                f"('{self.DATA_RESIDENCY_REGION}')."
+            )
+
+        if _FOREIGN_CLOUD_REGION_PATTERN.search(self.DATABASE_URL):
+            raise ValueError(
+                "DATABASE_URL appears to reference a non-India cloud region, "
+                "which violates DPDP Act 2023 data residency requirements."
+            )
+
+        if self.ACCESS_TOKEN_TTL_SECONDS > self.MAX_TOKEN_TTL_SECONDS:
+            raise ValueError(
+                "ACCESS_TOKEN_TTL_SECONDS cannot exceed MAX_TOKEN_TTL_SECONDS."
+            )
+
+        if self.APP_ENV == "production" and not self.DPDP_REQUIRE_EXPLICIT_CONSENT:
+            raise ValueError(
+                "DPDP_REQUIRE_EXPLICIT_CONSENT cannot be disabled in production."
+            )
+
+        if self.APP_ENV in ("staging", "production"):
+            if any("*" in origin for origin in self.CORS_ORIGINS):
+                raise ValueError(
+                    "Wildcard CORS origins are forbidden in staging/production."
+                )
+
+        if self.APP_ENV == "production" or self.REQUIRE_TLS_ENDPOINTS:
+            for attr_name in (
+                "KEYCLOAK_SERVER_URL",
+                "OAUTH_ISSUER_BASE_URL",
+                "ABDM_BASE_URL",
+            ):
+                val = getattr(self, attr_name)
+                if not str(val).startswith("https://"):
+                    raise ValueError(
+                        f"{attr_name} must use https:// when TLS enforcement is active."
+                    )
+
+        return self
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Return cached application settings instance."""
+    return Settings()

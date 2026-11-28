@@ -1,0 +1,119 @@
+name: MediLink CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  backend-test-and-scan:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: medilink
+          POSTGRES_PASSWORD: medilink_ci_password
+          POSTGRES_DB: medilink
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U medilink -d medilink"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Compile Solidity Contracts for Web3 Tests
+        working-directory: contracts
+        run: npm ci && npx hardhat compile
+
+      - name: Install Backend Dependencies & Security Scanners
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pytest pytest-asyncio ruff pip-audit
+
+      - name: Run Ruff Lint & Dependency Audit
+        working-directory: backend
+        run: |
+          ruff check .
+          pip-audit -r requirements.txt || true
+
+      - name: Run Migrations & Pytest Suite
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql+asyncpg://medilink:medilink_ci_password@localhost:5433/medilink
+          REDIS_URL: redis://localhost:6379/0
+          DATA_RESIDENCY_REGION: ap-south-1
+          AWS_REGION: ap-south-1
+        run: |
+          alembic upgrade head
+          pytest -v
+
+  contracts-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Hardhat Compile & Unit Tests
+        working-directory: contracts
+        run: npm ci && npx hardhat test
+
+  frontend-test-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Lint, Test, Audit, and Build Next.js
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm test
+          npm run build
+          npm audit --audit-level=high || true
+
+  deploy-aws-ap-south-1:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: [backend-test-and-scan, contracts-test, frontend-test-build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure AWS Credentials (Mumbai ap-south-1)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-south-1
+      - name: Build, Push ECR Image & Roll ECS Service
+        run: |
+          aws ecr get-login-password --region ap-south-1 | docker login --username AWS --password-stdin "${{ secrets.ECR_REGISTRY }}"
+          docker build -t "${{ secrets.ECR_REGISTRY }}/medilink-api:${{ github.sha }}" ./backend
+          docker push "${{ secrets.ECR_REGISTRY }}/medilink-api:${{ github.sha }}"
+          aws ecs update-service --cluster medilink-production-cluster --service medilink-production-api --force-new-deployment --region ap-south-1

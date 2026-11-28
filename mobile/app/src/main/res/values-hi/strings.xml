@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">मेडिलिंक रोगी</string>
+    <string name="login_title">रोगी लॉग इन</string>
+    <string name="login_subtitle">फ़ोन नंबर और ओटीपी दर्ज करें (डेव ओटीपी: 123456)</string>
+    <string name="phone_label">फ़ोन नंबर (+91)</string>
+    <string name="name_label">पूरा नाम (नए उपयोगकर्ता के लिए)</string>
+    <string name="otp_label">ओटीपी (OTP)</string>
+    <string name="sign_in_cta">आगे बढ़ें</string>
+    <string name="nav_request">अनुरोध</string>
+    <string name="nav_reports">रिपोर्ट</string>
+    <string name="nav_consents">सहमति</string>
+    <string name="nav_settings">सेटिंग्स</string>
+    <string name="choose_hospital">यह अस्पताल चुनें</string>
+    <string name="hospital_chosen">अस्पताल चुना गया</string>
+    <string name="revoke_consent">अनुमति रद्द करें</string>
+    <string name="offline_banner">ऑफ़लाइन मोड: सहेजा गया डेटा दिखाया जा रहा है</string>
+</resources>

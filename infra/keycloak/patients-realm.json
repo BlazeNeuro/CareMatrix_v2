@@ -1,0 +1,88 @@
+{
+  "realm": "patients",
+  "enabled": true,
+  "displayName": "MediLink Patients Realm",
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "accessTokenLifespan": 900,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 28800,
+  "roles": {
+    "realm": [
+      {
+        "name": "patient",
+        "description": "Patient using the MediLink Android mobile app"
+      }
+    ]
+  },
+  "clientScopes": [
+    { "name": "patient/Observation.read", "protocol": "openid-connect" },
+    { "name": "patient/DiagnosticReport.read", "protocol": "openid-connect" },
+    { "name": "patient/Consent.read", "protocol": "openid-connect" },
+    { "name": "patient/Consent.write", "protocol": "openid-connect" },
+    { "name": "patient/Request.read", "protocol": "openid-connect" },
+    { "name": "patient/Request.write", "protocol": "openid-connect" }
+  ],
+  "clients": [
+    {
+      "clientId": "medilink-backend",
+      "name": "MediLink FastAPI Backend",
+      "enabled": true,
+      "bearerOnly": true,
+      "publicClient": false,
+      "standardFlowEnabled": false
+    },
+    {
+      "clientId": "medilink-patient-app",
+      "name": "MediLink Patient Android App (PKCE)",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "in.medilink.patient://oauth2redirect/*"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "defaultClientScopes": [
+        "openid",
+        "profile",
+        "email",
+        "patient/Observation.read",
+        "patient/DiagnosticReport.read",
+        "patient/Consent.read",
+        "patient/Consent.write",
+        "patient/Request.read",
+        "patient/Request.write"
+      ],
+      "protocolMappers": [
+        {
+          "name": "patient-id-mapper",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "patient_id",
+            "claim.name": "patient_id",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "medilink-backend-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "medilink-backend",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ]
+}
