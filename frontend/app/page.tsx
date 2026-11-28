@@ -152,8 +152,8 @@ export default function HomePage() {
         </main>
 
         <footer className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300/80">
-		  <span>© {new Date().getFullYear()} BlazeNeuro. All rights reserved.</span>
-		</footer>
+          <span>© 2026 BlazeNeuro. All rights reserved.</span>
+        </footer>
       </div>
     </div>
   );
