@@ -3,18 +3,16 @@
 import * as React from "react"
 import { Suspense } from "react"
 import Link from "next/link"
-import {
-  ActivityIcon,
-  BookOpenIcon,
-  HistoryIcon,
-  HospitalIcon,
-  KeyRoundIcon,
-  LogInIcon,
-  PlusCircleIcon,
-  ShieldCheckIcon,
-  UserPlusIcon,
-  UsersIcon,
-} from "lucide-react"
+import { AddCircleIcon } from "@solar-icons/react/linear/add-circle"
+import { Book2Icon } from "@solar-icons/react/linear/book-2"
+import { HistoryIcon } from "@solar-icons/react/linear/history"
+import { HospitalIcon } from "@solar-icons/react/linear/hospital"
+import { KeyIcon } from "@solar-icons/react/linear/key"
+import { Login2Icon } from "@solar-icons/react/linear/login-2"
+import { Pulse2Icon } from "@solar-icons/react/linear/pulse-2"
+import { ShieldCheckIcon } from "@solar-icons/react/linear/shield-check"
+import { UserPlusIcon } from "@solar-icons/react/linear/user-plus"
+import { UsersGroupRoundedIcon } from "@solar-icons/react/linear/users-group-rounded"
 
 import { NavMain } from "@/components/nav-main"
 import { NavSecondary } from "@/components/nav-secondary"
@@ -35,17 +33,17 @@ const NAV_MAIN = [
   {
     title: "Live Feed",
     url: "/dashboard",
-    icon: <ActivityIcon />,
+    icon: <Pulse2Icon />,
   },
   {
     title: "New Request",
     url: "/requests/new",
-    icon: <PlusCircleIcon />,
+    icon: <AddCircleIcon />,
   },
   {
     title: "Patients",
     url: "/patients",
-    icon: <UsersIcon />,
+    icon: <UsersGroupRoundedIcon />,
   },
   {
     title: "Request History",
@@ -55,7 +53,7 @@ const NAV_MAIN = [
   {
     title: "HIS API Keys",
     url: "/developer",
-    icon: <KeyRoundIcon />,
+    icon: <KeyIcon />,
   },
   {
     title: "DPDP Consents",
@@ -77,12 +75,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     {
       title: "Hospital Sign In",
       url: "/login",
-      icon: <LogInIcon />,
+      icon: <Login2Icon />,
     },
     {
       title: "API Docs (Swagger)",
       url: `${getApiBaseUrl()}/docs`,
-      icon: <BookOpenIcon />,
+      icon: <Book2Icon />,
       external: true,
     },
   ]

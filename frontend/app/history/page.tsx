@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowRight, Search } from "lucide-react";
+import { ArrowRightIcon } from "@solar-icons/react/linear/arrow-right";
+import { MagnifierIcon } from "@solar-icons/react/linear/magnifier";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -103,7 +104,7 @@ export default function HistoryPage() {
           </CardHeader>
           <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <MagnifierIcon className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
                 aria-label="Search requests"
                 placeholder="Search drug or hospital..."
@@ -225,7 +226,7 @@ export default function HistoryPage() {
                   <Link href={`/requests/${req.id}`}>
                     <Button type="button" size="sm" variant="outline">
                       View Timeline
-                      <ArrowRight className="h-3.5 w-3.5" />
+                      <ArrowRightIcon className="h-3.5 w-3.5" />
                     </Button>
                   </Link>
                 </CardContent>

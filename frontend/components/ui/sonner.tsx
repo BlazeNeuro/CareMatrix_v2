@@ -2,7 +2,11 @@
 
 import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
-import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
+import { CheckCircleIcon } from "@solar-icons/react/linear/check-circle"
+import { DangerCircleIcon } from "@solar-icons/react/linear/danger-circle"
+import { DangerTriangleIcon } from "@solar-icons/react/linear/danger-triangle"
+import { InfoCircleIcon } from "@solar-icons/react/linear/info-circle"
+import { LoaderIcon } from "@solar-icons/react/linear/loader"
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme()
@@ -13,19 +17,19 @@ const Toaster = ({ ...props }: ToasterProps) => {
       className="toaster group"
       icons={{
         success: (
-          <CircleCheckIcon className="size-4" />
+          <CheckCircleIcon className="size-4" />
         ),
         info: (
-          <InfoIcon className="size-4" />
+          <InfoCircleIcon className="size-4" />
         ),
         warning: (
-          <TriangleAlertIcon className="size-4" />
+          <DangerTriangleIcon className="size-4" />
         ),
         error: (
-          <OctagonXIcon className="size-4" />
+          <DangerCircleIcon className="size-4" />
         ),
         loading: (
-          <Loader2Icon className="size-4 animate-spin" />
+          <LoaderIcon className="size-4 animate-spin" />
         ),
       }}
       style={

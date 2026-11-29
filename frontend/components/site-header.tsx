@@ -3,7 +3,9 @@
 import { Suspense } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { LogOutIcon, Volume2Icon, VolumeXIcon } from "lucide-react"
+import { Logout2Icon } from "@solar-icons/react/linear/logout-2"
+import { VolumeCrossIcon } from "@solar-icons/react/linear/volume-cross"
+import { VolumeLoudIcon } from "@solar-icons/react/linear/volume-loud"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -141,9 +143,9 @@ export function SiteHeader({
             onClick={() => setSoundEnabled(!soundEnabled)}
           >
             {soundEnabled ? (
-              <Volume2Icon className="size-4 text-emerald-600" />
+              <VolumeLoudIcon className="size-4 text-emerald-600" />
             ) : (
-              <VolumeXIcon className="size-4 text-muted-foreground" />
+              <VolumeCrossIcon className="size-4 text-muted-foreground" />
             )}
           </Button>
 
@@ -157,7 +159,7 @@ export function SiteHeader({
               nativeButton={false}
               render={<Link href="/login" />}
             >
-              <LogOutIcon className="size-3.5" />
+              <Logout2Icon className="size-3.5" />
               <span className="hidden md:inline">Sign out</span>
             </Button>
           ) : (

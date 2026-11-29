@@ -1,16 +1,14 @@
 "use client"
 
-import {
-  ArrowRight,
-  CheckCircle2,
-  Clock,
-  MapPin,
-  Pencil,
-  PlusCircle,
-  Radio,
-  RefreshCw,
-  XCircle,
-} from "lucide-react"
+import { AddCircleIcon } from "@solar-icons/react/linear/add-circle"
+import { ArrowRightIcon } from "@solar-icons/react/linear/arrow-right"
+import { CheckCircleIcon } from "@solar-icons/react/linear/check-circle"
+import { ClockCircleIcon } from "@solar-icons/react/linear/clock-circle"
+import { CloseCircleIcon } from "@solar-icons/react/linear/close-circle"
+import { MapPointIcon } from "@solar-icons/react/linear/map-point"
+import { PenIcon } from "@solar-icons/react/linear/pen"
+import { Radar2Icon } from "@solar-icons/react/linear/radar-2"
+import { RefreshIcon } from "@solar-icons/react/linear/refresh"
 import Link from "next/link"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
@@ -391,7 +389,7 @@ export default function DashboardPage() {
               onClick={() => void handleRefresh()}
               disabled={loading || !activeHospital || !hasSession}
             >
-              <RefreshCw
+              <RefreshIcon
                 className={`size-4 ${loading && hasSession ? "animate-spin" : ""}`}
               />
               Refresh
@@ -401,7 +399,7 @@ export default function DashboardPage() {
               nativeButton={false}
               render={<Link href="/requests/new" />}
             >
-              <PlusCircle className="size-4" />
+              <AddCircleIcon className="size-4" />
               Raise Request
             </Button>
           </div>
@@ -499,7 +497,7 @@ export default function DashboardPage() {
             ) : items.length === 0 ? (
               <Card>
                 <CardContent className="flex flex-col items-center justify-center py-12 text-center">
-                  <Radio className="mb-3 size-8 text-muted-foreground" />
+                  <Radar2Icon className="mb-3 size-8 text-muted-foreground" />
                   <p className="text-base font-medium">
                     No active incoming requests right now
                   </p>
@@ -547,7 +545,7 @@ export default function DashboardPage() {
                           {item.distance_km !== null &&
                             item.distance_km !== undefined && (
                               <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                                <MapPin className="size-3.5" />
+                                <MapPointIcon className="size-3.5" />
                                 {item.distance_km} km away
                               </span>
                             )}
@@ -577,9 +575,9 @@ export default function DashboardPage() {
                             className="py-2.5"
                           >
                             {decided === "accepted" ? (
-                              <CheckCircle2 className="size-4 shrink-0" />
+                              <CheckCircleIcon className="size-4 shrink-0" />
                             ) : (
-                              <XCircle className="size-4 shrink-0" />
+                              <CloseCircleIcon className="size-4 shrink-0" />
                             )}
                             <div className="text-xs">
                               <span className="font-semibold uppercase">
@@ -663,7 +661,7 @@ export default function DashboardPage() {
                                 disabled={item.submitting}
                                 className="bg-emerald-600 text-white hover:bg-emerald-700"
                               >
-                                <CheckCircle2 className="size-3.5" />
+                                <CheckCircleIcon className="size-3.5" />
                                 Accept
                               </Button>
                               <Button
@@ -675,7 +673,7 @@ export default function DashboardPage() {
                                 }
                                 disabled={item.submitting}
                               >
-                                <XCircle className="size-3.5" />
+                                <CloseCircleIcon className="size-3.5" />
                                 Decline
                               </Button>
                               {isEditing && (
@@ -720,7 +718,7 @@ export default function DashboardPage() {
                                 }))
                               }}
                             >
-                              <Pencil className="size-3.5" />
+                              <PenIcon className="size-3.5" />
                               Edit Decision
                             </Button>
                           )}
@@ -730,9 +728,9 @@ export default function DashboardPage() {
                           href={`/requests/${item.id}`}
                           className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
                         >
-                          <Clock className="size-3.5" />
+                          <ClockCircleIcon className="size-3.5" />
                           Timeline & Map
-                          <ArrowRight className="size-3" />
+                          <ArrowRightIcon className="size-3" />
                         </Link>
                       </CardFooter>
                     </Card>

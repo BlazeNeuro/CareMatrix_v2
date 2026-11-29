@@ -1,6 +1,8 @@
 "use client";
 
-import { Send, ShieldAlert, UserPlus } from "lucide-react";
+import { PlaneIcon } from "@solar-icons/react/linear/plane";
+import { ShieldWarningIcon } from "@solar-icons/react/linear/shield-warning";
+import { UserPlusIcon } from "@solar-icons/react/linear/user-plus";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -94,7 +96,7 @@ export default function NewRequestPage() {
             <CardContent className="flex flex-wrap gap-3">
               <Link href="/register">
                 <Button type="button">
-                  <UserPlus className="h-4 w-4" />
+                  <UserPlusIcon className="h-4 w-4" />
                   Register New Hospital
                 </Button>
               </Link>
@@ -193,7 +195,7 @@ export default function NewRequestPage() {
               </div>
 
               <Alert variant="warning" className="text-xs">
-                <ShieldAlert className="h-4 w-4 shrink-0" />
+                <ShieldWarningIcon className="h-4 w-4 shrink-0" />
                 <div>
                   <p className="font-semibold">
                     DPDP Act 2023 Privacy Safeguard
@@ -220,7 +222,7 @@ export default function NewRequestPage() {
                   type="submit"
                   disabled={submitting || loadingHospitals || !activeHospital}
                 >
-                  <Send className="h-4 w-4" />
+                  <PlaneIcon className="h-4 w-4" />
                   {submitting ? "Broadcasting..." : "Broadcast Request"}
                 </Button>
               </div>

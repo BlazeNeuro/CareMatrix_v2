@@ -1,6 +1,8 @@
 "use client";
 
-import { Hospital as HospitalIcon, MapPin, ShieldCheck } from "lucide-react";
+import { HospitalIcon } from "@solar-icons/react/linear/hospital";
+import { MapPointIcon } from "@solar-icons/react/linear/map-point";
+import { ShieldCheckIcon } from "@solar-icons/react/linear/shield-check";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, type FormEvent } from "react";
@@ -197,7 +199,7 @@ export default function RegisterHospitalPage() {
                   variant="outline"
                   onClick={handleUseCurrentLocation}
                 >
-                  <MapPin className="h-3.5 w-3.5" />
+                  <MapPointIcon className="h-3.5 w-3.5" />
                   Use Current Location
                 </Button>
               </div>
@@ -251,7 +253,7 @@ export default function RegisterHospitalPage() {
           </div>
 
           <div className="flex items-start gap-2 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+            <ShieldCheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
             <span>
               Your hospital coordinates power PostGIS ring broadcasting (5 km to
               100 km) without exposing patient PII before consent.

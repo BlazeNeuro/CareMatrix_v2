@@ -1,53 +1,52 @@
-import {
-  BellRing,
-  CheckCircle2,
-  Clock,
-  Expand,
-  Lock,
-  Radio,
-  XCircle,
-} from "lucide-react";
+import { BellRingIcon } from "@solar-icons/react/linear/bell-ring";
+import { CheckCircleIcon } from "@solar-icons/react/linear/check-circle";
+import { ClockCircleIcon } from "@solar-icons/react/linear/clock-circle";
+import { CloseCircleIcon } from "@solar-icons/react/linear/close-circle";
+import { LockIcon } from "@solar-icons/react/linear/lock";
+import { MaximizeIcon } from "@solar-icons/react/linear/maximize";
+import { Radar2Icon } from "@solar-icons/react/linear/radar-2";
+import type { Icon as SolarIcon } from "@solar-icons/react/lib/types";
 
 import type { AuditEvent } from "@/lib/api/client";
 
 const EVENT_CONFIG: Record<
   string,
-  { label: string; colorClass: string; Icon: typeof Radio }
+  { label: string; colorClass: string; Icon: SolarIcon }
 > = {
   raised: {
     label: "Request Raised",
     colorClass: "bg-blue-100 text-blue-700 border-blue-300",
-    Icon: Radio,
+    Icon: Radar2Icon,
   },
   notified: {
     label: "Hospitals Notified",
     colorClass: "bg-amber-100 text-amber-700 border-amber-300",
-    Icon: BellRing,
+    Icon: BellRingIcon,
   },
   radius_expanded: {
     label: "Radius Expanded",
     colorClass: "bg-purple-100 text-purple-700 border-purple-300",
-    Icon: Expand,
+    Icon: MaximizeIcon,
   },
   accepted: {
     label: "Accepted",
     colorClass: "bg-emerald-100 text-emerald-700 border-emerald-300",
-    Icon: CheckCircle2,
+    Icon: CheckCircleIcon,
   },
   declined: {
     label: "Declined",
     colorClass: "bg-zinc-100 text-zinc-700 border-zinc-300",
-    Icon: XCircle,
+    Icon: CloseCircleIcon,
   },
   expired: {
     label: "Expired at Max Radius",
     colorClass: "bg-red-100 text-red-700 border-red-300",
-    Icon: Clock,
+    Icon: ClockCircleIcon,
   },
   closed: {
     label: "Closed by Requester",
     colorClass: "bg-slate-100 text-slate-700 border-slate-300",
-    Icon: Lock,
+    Icon: LockIcon,
   },
 };
 
@@ -90,7 +89,7 @@ export function RequestTimeline({ events }: { events: AuditEvent[] }) {
         const cfg = EVENT_CONFIG[event.event_type] ?? {
           label: event.event_type,
           colorClass: "bg-slate-100 text-slate-700 border-slate-300",
-          Icon: Radio,
+          Icon: Radar2Icon,
         };
         const Icon = cfg.Icon;
         return (

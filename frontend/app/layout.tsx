@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { SolarProvider } from "@solar-icons/react/lib/SolarProvider";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { HospitalSessionProvider } from "@/lib/hospital-session";
@@ -30,9 +31,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${plusJakartaSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans">
-        <TooltipProvider>
-          <HospitalSessionProvider>{children}</HospitalSessionProvider>
-        </TooltipProvider>
+        <SolarProvider strokeWidth={1.75}>
+          <TooltipProvider>
+            <HospitalSessionProvider>{children}</HospitalSessionProvider>
+          </TooltipProvider>
+        </SolarProvider>
       </body>
     </html>
   );

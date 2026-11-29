@@ -1,11 +1,9 @@
 "use client"
 
-import {
-  ActivityIcon,
-  AlertTriangleIcon,
-  HospitalIcon,
-  MapPinIcon,
-} from "lucide-react"
+import { DangerTriangleIcon } from "@solar-icons/react/linear/danger-triangle"
+import { HospitalIcon } from "@solar-icons/react/linear/hospital"
+import { MapPointIcon } from "@solar-icons/react/linear/map-point"
+import { Pulse2Icon } from "@solar-icons/react/linear/pulse-2"
 
 import { Badge } from "@/components/ui/badge"
 import {
@@ -42,7 +40,7 @@ export function SectionCards({
           </CardTitle>
           <CardAction>
             <Badge variant={incomingCount > 0 ? "medium" : "outline"}>
-              <ActivityIcon />
+              <Pulse2Icon />
               {incomingCount > 0 ? "Active" : "Quiet"}
             </Badge>
           </CardAction>
@@ -65,7 +63,7 @@ export function SectionCards({
           </CardTitle>
           <CardAction>
             <Badge variant={criticalCount > 0 ? "critical" : "success"}>
-              <AlertTriangleIcon />
+              <DangerTriangleIcon />
               {criticalCount > 0 ? "Urgent" : "Clear"}
             </Badge>
           </CardAction>
@@ -90,7 +88,7 @@ export function SectionCards({
           </CardTitle>
           <CardAction>
             <Badge variant="outline">
-              <MapPinIcon />
+              <MapPointIcon />
               WGS84
             </Badge>
           </CardAction>

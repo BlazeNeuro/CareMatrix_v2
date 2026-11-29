@@ -3,7 +3,9 @@
 import * as React from "react"
 import { Select as SelectPrimitive } from "@base-ui/react/select"
 import { cn } from "cn"
-import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from "lucide-react"
+import { AltArrowDownIcon } from "@solar-icons/react/linear/alt-arrow-down"
+import { AltArrowUpIcon } from "@solar-icons/react/linear/alt-arrow-up"
+import { CheckIcon } from "@solar-icons/react/linear/check"
 
 const Select = SelectPrimitive.Root
 
@@ -48,7 +50,7 @@ function SelectTrigger({
       {children}
       <SelectPrimitive.Icon
         render={
-          <ChevronDownIcon className="pointer-events-none size-4 text-muted-foreground" />
+          <AltArrowDownIcon className="pointer-events-none size-4 text-muted-foreground" />
         }
       />
     </SelectPrimitive.Trigger>
@@ -161,7 +163,7 @@ function SelectScrollUpButton({
       )}
       {...props}
     >
-      <ChevronUpIcon
+      <AltArrowUpIcon
       />
     </SelectPrimitive.ScrollUpArrow>
   )
@@ -180,7 +182,7 @@ function SelectScrollDownButton({
       )}
       {...props}
     >
-      <ChevronDownIcon
+      <AltArrowDownIcon
       />
     </SelectPrimitive.ScrollDownArrow>
   )

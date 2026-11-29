@@ -1,14 +1,11 @@
-import {
-  ActivityIcon,
-  ArrowRightIcon,
-  HospitalIcon,
-  Link2Icon,
-  ShieldCheckIcon,
-  UsersIcon,
-} from "lucide-react";
+import { ArrowRightIcon } from "@solar-icons/react/linear/arrow-right";
+import { LinkMinimalistic2Icon } from "@solar-icons/react/linear/link-minimalistic-2";
+import { Pulse2Icon } from "@solar-icons/react/linear/pulse-2";
+import { ShieldCheckIcon } from "@solar-icons/react/linear/shield-check";
 import Link from "next/link";
 
 import GradientASCII from "@/components/GradientASCII";
+import { HomeNavbar } from "@/components/home-navbar";
 import { Button } from "@/components/ui/button";
 
 const FEATURES = [
@@ -16,14 +13,14 @@ const FEATURES = [
     title: "Spatial Broadcast Engine",
     description:
       "Automatically alerts nearby verified hospitals within expanding 5 → 25 km PostGIS rings.",
-    icon: ActivityIcon,
+    icon: Pulse2Icon,
     href: "/dashboard",
   },
   {
     title: "10-Digit UID Linking",
     description:
       "Enter a patient's 10-digit UID to trigger a real-time confirmation popup on their Android app.",
-    icon: Link2Icon,
+    icon: LinkMinimalistic2Icon,
     href: "/patients",
   },
   {
@@ -48,47 +45,8 @@ export default function HomePage() {
         />
       </div>
 
-      <div className="pointer-events-none relative z-10 mx-auto flex min-h-screen max-w-6xl flex-col justify-between px-6 py-8 sm:px-10">
-        <header className="pointer-events-auto flex flex-wrap items-center justify-between gap-4 rounded-full border border-white/15 bg-slate-950/55 px-5 py-3.5 backdrop-blur-md">
-          <Link href="/" className="flex items-center gap-2.5 font-semibold">
-            <span className="flex size-8 items-center justify-center rounded-lg bg-blue-600 text-white">
-              <HospitalIcon className="size-4" />
-            </span>
-            <span className="text-base tracking-tight">CareMatrix</span>
-          </Link>
-
-          <nav className="flex flex-wrap items-center gap-2">
-            <Link href="/dashboard">
-              <Button
-                variant="ghost"
-                className="text-slate-200 hover:bg-white/10 hover:text-white"
-              >
-                Dashboard
-              </Button>
-            </Link>
-            <Link href="/patients">
-              <Button
-                variant="ghost"
-                className="text-slate-200 hover:bg-white/10 hover:text-white"
-              >
-                Patients
-              </Button>
-            </Link>
-            <Link href="/login">
-              <Button
-                variant="outline"
-                className="border-white/20 bg-white/5 text-white hover:bg-white/15"
-              >
-                Sign In
-              </Button>
-            </Link>
-            <Link href="/register">
-              <Button className="bg-blue-600 text-white hover:bg-blue-500">
-                Register Hospital
-              </Button>
-            </Link>
-          </nav>
-        </header>
+      <div className="pointer-events-none relative z-10 mx-auto flex min-h-screen max-w-6xl flex-col justify-between px-4 py-6 sm:px-10 sm:py-8">
+        <HomeNavbar />
 
         <main className="my-auto py-14 sm:py-20">
           <div className="max-w-3xl space-y-6">
@@ -104,23 +62,23 @@ export default function HomePage() {
               records under DPDP Act 2023 compliance.
             </p>
 
-            <div className="pointer-events-auto flex flex-wrap items-center gap-3 pt-2">
-              <Link href="/dashboard">
+            <div className="pointer-events-auto flex flex-col items-stretch gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-center">
+              <Link href="/dashboard" className="w-full sm:w-auto">
                 <Button
                   size="lg"
-                  className="gap-2 bg-blue-600 text-white hover:bg-blue-500"
+                  className="h-10 w-full gap-2 rounded-full bg-blue-600 px-6 text-white hover:bg-blue-500 sm:w-auto"
                 >
                   Open Command Center
                   <ArrowRightIcon className="size-4" />
                 </Button>
               </Link>
-              <Link href="/patients">
+              <Link href="/patients" className="w-full sm:w-auto">
                 <Button
                   size="lg"
                   variant="outline"
-                  className="gap-2 border-white/25 bg-slate-950/60 text-white backdrop-blur-md hover:bg-white/15"
+                  className="h-10 w-full gap-2 rounded-full border-white/25 bg-slate-950/60 px-6 text-white backdrop-blur-md hover:bg-white/15 sm:w-auto"
                 >
-                  <Link2Icon className="size-4" />
+                  <LinkMinimalistic2Icon className="size-4" />
                   Link Patient by 10-Digit UID
                 </Button>
               </Link>

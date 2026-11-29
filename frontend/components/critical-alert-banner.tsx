@@ -1,6 +1,9 @@
 "use client";
 
-import { AlertTriangle, Volume2, VolumeX, X } from "lucide-react";
+import { CloseIcon } from "@solar-icons/react/linear/close";
+import { DangerTriangleIcon } from "@solar-icons/react/linear/danger-triangle";
+import { VolumeCrossIcon } from "@solar-icons/react/linear/volume-cross";
+import { VolumeLoudIcon } from "@solar-icons/react/linear/volume-loud";
 
 import { Button } from "@/components/ui/button";
 
@@ -36,7 +39,7 @@ export function CriticalAlertBanner({
         </span>
         <div>
           <p className="flex items-center gap-1.5 text-sm font-bold tracking-wide uppercase">
-            <AlertTriangle className="h-4 w-4" />
+            <DangerTriangleIcon className="h-4 w-4" />
             Critical Incoming Alert ({activeCount})
           </p>
           <p className="text-sm text-red-50">
@@ -56,12 +59,12 @@ export function CriticalAlertBanner({
         >
           {soundEnabled ? (
             <>
-              <Volume2 className="h-3.5 w-3.5" />
+              <VolumeLoudIcon className="h-3.5 w-3.5" />
               Sound On
             </>
           ) : (
             <>
-              <VolumeX className="h-3.5 w-3.5" />
+              <VolumeCrossIcon className="h-3.5 w-3.5" />
               Muted
             </>
           )}
@@ -74,7 +77,7 @@ export function CriticalAlertBanner({
           aria-label="Dismiss critical banner"
           className="text-white hover:bg-white/20 hover:text-white"
         >
-          <X className="h-4 w-4" />
+          <CloseIcon className="h-4 w-4" />
         </Button>
       </div>
     </div>

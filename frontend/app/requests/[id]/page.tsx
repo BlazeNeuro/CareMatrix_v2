@@ -1,13 +1,11 @@
 "use client";
 
-import {
-  ArrowLeft,
-  CheckCircle2,
-  Lock,
-  Pencil,
-  RefreshCw,
-  XCircle,
-} from "lucide-react";
+import { ArrowLeftIcon } from "@solar-icons/react/linear/arrow-left";
+import { CheckCircleIcon } from "@solar-icons/react/linear/check-circle";
+import { CloseCircleIcon } from "@solar-icons/react/linear/close-circle";
+import { LockIcon } from "@solar-icons/react/linear/lock";
+import { PenIcon } from "@solar-icons/react/linear/pen";
+import { RefreshIcon } from "@solar-icons/react/linear/refresh";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
@@ -170,7 +168,7 @@ function RequestDetailContent() {
             href="/dashboard"
             className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeftIcon className="h-4 w-4" />
             Back to Live Feed
           </Link>
 
@@ -181,7 +179,7 @@ function RequestDetailContent() {
               variant="outline"
               onClick={() => requestId && void fetchDetailData(requestId)}
             >
-              <RefreshCw className="h-3.5 w-3.5" />
+              <RefreshIcon className="h-3.5 w-3.5" />
               Refresh
             </Button>
             {canClose && (
@@ -192,7 +190,7 @@ function RequestDetailContent() {
                 onClick={() => void handleCloseRequest()}
                 disabled={closing}
               >
-                <Lock className="h-3.5 w-3.5" />
+                <LockIcon className="h-3.5 w-3.5" />
                 {closing ? "Closing..." : "Close Request"}
               </Button>
             )}
@@ -262,9 +260,9 @@ function RequestDetailContent() {
                         className="flex-1 py-2.5"
                       >
                         {myResponse.status === "accepted" ? (
-                          <CheckCircle2 className="h-4 w-4 shrink-0" />
+                          <CheckCircleIcon className="h-4 w-4 shrink-0" />
                         ) : (
-                          <XCircle className="h-4 w-4 shrink-0" />
+                          <CloseCircleIcon className="h-4 w-4 shrink-0" />
                         )}
                         <div className="text-xs">
                           <span className="font-semibold uppercase">
@@ -298,7 +296,7 @@ function RequestDetailContent() {
                           setEditingDecision(true);
                         }}
                       >
-                        <Pencil className="h-3.5 w-3.5" />
+                        <PenIcon className="h-3.5 w-3.5" />
                         Edit Decision
                       </Button>
                     </div>
@@ -344,7 +342,7 @@ function RequestDetailContent() {
                           onClick={() => void handleSaveDecision("accepted")}
                           className="bg-emerald-600 text-white hover:bg-emerald-700"
                         >
-                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          <CheckCircleIcon className="h-3.5 w-3.5" />
                           Accept
                         </Button>
                         <Button
@@ -354,7 +352,7 @@ function RequestDetailContent() {
                           disabled={submittingDecision}
                           onClick={() => void handleSaveDecision("declined")}
                         >
-                          <XCircle className="h-3.5 w-3.5" />
+                          <CloseCircleIcon className="h-3.5 w-3.5" />
                           Decline
                         </Button>
                         {editingDecision && (

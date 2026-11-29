@@ -2,7 +2,8 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ActivityIcon, CirclePlusIcon } from "lucide-react"
+import { AddCircleIcon } from "@solar-icons/react/linear/add-circle"
+import { Pulse2Icon } from "@solar-icons/react/linear/pulse-2"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -34,7 +35,7 @@ export function NavMain({
               className="min-w-8 bg-emerald-600 text-white duration-200 ease-linear hover:bg-emerald-700 hover:text-white active:bg-emerald-700 active:text-white"
               render={<Link href="/requests/new" />}
             >
-              <CirclePlusIcon />
+              <AddCircleIcon />
               <span>Raise Request</span>
             </SidebarMenuButton>
             <Button
@@ -44,7 +45,7 @@ export function NavMain({
               nativeButton={false}
               render={<Link href="/dashboard" aria-label="Live Feed" />}
             >
-              <ActivityIcon />
+              <Pulse2Icon />
               <span className="sr-only">Live Feed</span>
             </Button>
           </SidebarMenuItem>

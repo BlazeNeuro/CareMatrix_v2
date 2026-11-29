@@ -3,7 +3,8 @@
 import * as React from "react"
 import { Menu as MenuPrimitive } from "@base-ui/react/menu"
 import { cn } from "cn"
-import { ChevronRightIcon, CheckIcon } from "lucide-react"
+import { AltArrowRightIcon } from "@solar-icons/react/linear/alt-arrow-right"
+import { CheckIcon } from "@solar-icons/react/linear/check"
 
 function DropdownMenu({ ...props }: MenuPrimitive.Root.Props) {
   return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} />
@@ -118,7 +119,7 @@ function DropdownMenuSubTrigger({
       {...props}
     >
       {children}
-      <ChevronRightIcon className="ml-auto" />
+      <AltArrowRightIcon className="ml-auto" />
     </MenuPrimitive.SubmenuTrigger>
   )
 }

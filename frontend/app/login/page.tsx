@@ -1,12 +1,10 @@
 "use client";
 
-import {
-  Hospital as HospitalIcon,
-  KeyRound,
-  Lock,
-  ShieldCheck,
-  UserPlus,
-} from "lucide-react";
+import { HospitalIcon } from "@solar-icons/react/linear/hospital";
+import { KeyIcon } from "@solar-icons/react/linear/key";
+import { LockIcon } from "@solar-icons/react/linear/lock";
+import { ShieldCheckIcon } from "@solar-icons/react/linear/shield-check";
+import { UserPlusIcon } from "@solar-icons/react/linear/user-plus";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, type FormEvent } from "react";
@@ -125,7 +123,7 @@ export default function LoginPage() {
             onClick={() => void handleKeycloakSso()}
             disabled={startingSso}
           >
-            <Lock className="h-4 w-4" />
+            <LockIcon className="h-4 w-4" />
             {startingSso
               ? "Redirecting to Keycloak..."
               : "Sign in with Keycloak SSO (PKCE)"}
@@ -200,7 +198,7 @@ export default function LoginPage() {
                 className="w-full"
                 disabled={!isHydrated || hospitals.length === 0 || submittingLocal}
               >
-                <KeyRound className="h-4 w-4" />
+                <KeyIcon className="h-4 w-4" />
                 {submittingLocal ? "Signing In..." : "Continue Local Session"}
               </Button>
             </form>
@@ -218,7 +216,7 @@ export default function LoginPage() {
               </div>
               <Link href="/register">
                 <Button type="button" size="sm" variant="default">
-                  <UserPlus className="h-3.5 w-3.5" />
+                  <UserPlusIcon className="h-3.5 w-3.5" />
                   Register
                 </Button>
               </Link>
@@ -226,7 +224,7 @@ export default function LoginPage() {
           </div>
 
           <div className="flex items-start gap-2 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+            <ShieldCheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
             <span>
               Protected by multi-realm JWKS validation, SMART on FHIR scopes,
               and DPDP Act 2023 India residency rules (ap-south-1).

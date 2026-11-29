@@ -1,15 +1,13 @@
 "use client"
 
 import Link from "next/link"
-import {
-  EllipsisVerticalIcon,
-  HospitalIcon,
-  KeyRoundIcon,
-  LogInIcon,
-  LogOutIcon,
-  ShieldCheckIcon,
-  UserPlusIcon,
-} from "lucide-react"
+import { HospitalIcon } from "@solar-icons/react/linear/hospital"
+import { KeyIcon } from "@solar-icons/react/linear/key"
+import { Login2Icon } from "@solar-icons/react/linear/login-2"
+import { Logout2Icon } from "@solar-icons/react/linear/logout-2"
+import { MenuDotsVerticalIcon } from "@solar-icons/react/linear/menu-dots-vertical"
+import { ShieldCheckIcon } from "@solar-icons/react/linear/shield-check"
+import { UserPlusIcon } from "@solar-icons/react/linear/user-plus"
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import {
@@ -66,7 +64,7 @@ export function NavUser({
                 {email ?? "Not signed in"}
               </span>
             </div>
-            <EllipsisVerticalIcon className="ml-auto size-4" />
+            <MenuDotsVerticalIcon className="ml-auto size-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent
             className="min-w-60"
@@ -102,7 +100,7 @@ export function NavUser({
                 Switch / Sign In Hospital
               </DropdownMenuItem>
               <DropdownMenuItem render={<Link href="/developer" />}>
-                <KeyRoundIcon />
+                <KeyIcon />
                 HIS API Keys
               </DropdownMenuItem>
               <DropdownMenuItem render={<Link href="/privacy" />}>
@@ -113,12 +111,12 @@ export function NavUser({
             <DropdownMenuSeparator />
             {isAuthenticated ? (
               <DropdownMenuItem onClick={onSignOut}>
-                <LogOutIcon />
+                <Logout2Icon />
                 Sign out
               </DropdownMenuItem>
             ) : (
               <DropdownMenuItem render={<Link href="/login" />}>
-                <LogInIcon />
+                <Login2Icon />
                 Sign in
               </DropdownMenuItem>
             )}

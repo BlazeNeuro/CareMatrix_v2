@@ -3,7 +3,9 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
+import { CheckCircleIcon } from "@solar-icons/react/linear/check-circle";
+import { DangerCircleIcon } from "@solar-icons/react/linear/danger-circle";
+import { LoaderIcon } from "@solar-icons/react/linear/loader";
 
 import {
   clearPkceTransaction,
@@ -87,13 +89,13 @@ function AuthCallbackInner() {
     <div className="mx-auto flex min-h-[70vh] max-w-md items-center justify-center px-4">
       <div className="w-full rounded-xl border border-slate-200 bg-white p-6 text-center shadow-sm">
         {status === "loading" && (
-          <Loader2 className="mx-auto mb-3 h-8 w-8 animate-spin text-teal-600" />
+          <LoaderIcon className="mx-auto mb-3 h-8 w-8 animate-spin text-teal-600" />
         )}
         {status === "success" && (
-          <CheckCircle2 className="mx-auto mb-3 h-8 w-8 text-emerald-600" />
+          <CheckCircleIcon className="mx-auto mb-3 h-8 w-8 text-emerald-600" />
         )}
         {status === "error" && (
-          <AlertCircle className="mx-auto mb-3 h-8 w-8 text-rose-600" />
+          <DangerCircleIcon className="mx-auto mb-3 h-8 w-8 text-rose-600" />
         )}
 
         <h1 className="text-lg font-semibold text-slate-900">
@@ -120,7 +122,7 @@ export default function AuthCallbackPage() {
       fallback={
         <div className="mx-auto flex min-h-[70vh] max-w-md items-center justify-center px-4">
           <div className="w-full rounded-xl border border-slate-200 bg-white p-6 text-center shadow-sm">
-            <Loader2 className="mx-auto mb-3 h-8 w-8 animate-spin text-teal-600" />
+            <LoaderIcon className="mx-auto mb-3 h-8 w-8 animate-spin text-teal-600" />
             <p className="text-sm text-slate-600">Loading callback...</p>
           </div>
         </div>

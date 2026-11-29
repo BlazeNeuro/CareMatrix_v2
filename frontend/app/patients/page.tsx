@@ -1,20 +1,18 @@
 "use client";
 
-import {
-  CheckCircle2,
-  Clock,
-  Download,
-  FilePlus2,
-  FileText,
-  Link2,
-  Paperclip,
-  RefreshCw,
-  ShieldCheck,
-  UploadCloud,
-  UserCheck,
-  X,
-  XCircle,
-} from "lucide-react";
+import { CheckCircleIcon } from "@solar-icons/react/linear/check-circle";
+import { ClockCircleIcon } from "@solar-icons/react/linear/clock-circle";
+import { CloseIcon } from "@solar-icons/react/linear/close";
+import { CloseCircleIcon } from "@solar-icons/react/linear/close-circle";
+import { CloudUploadIcon } from "@solar-icons/react/linear/cloud-upload";
+import { DownloadIcon } from "@solar-icons/react/linear/download";
+import { FileAddIcon } from "@solar-icons/react/linear/file-add";
+import { FileTextIcon } from "@solar-icons/react/linear/file-text";
+import { LinkMinimalistic2Icon } from "@solar-icons/react/linear/link-minimalistic-2";
+import { PaperclipIcon } from "@solar-icons/react/linear/paperclip";
+import { RefreshIcon } from "@solar-icons/react/linear/refresh";
+import { ShieldCheckIcon } from "@solar-icons/react/linear/shield-check";
+import { UserCheckIcon } from "@solar-icons/react/linear/user-check";
 import Link from "next/link";
 import {
   useCallback,
@@ -305,7 +303,7 @@ export default function PatientsPage() {
           </div>
           {activeHospital && (
             <Badge variant="outline" className="gap-1.5 px-3 py-1">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+              <ShieldCheckIcon className="h-3.5 w-3.5 text-emerald-600" />
               {activeHospital.name}
             </Badge>
           )}
@@ -334,7 +332,7 @@ export default function PatientsPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
-                  <Link2 className="h-4 w-4 text-primary" />
+                  <LinkMinimalistic2Icon className="h-4 w-4 text-primary" />
                   Link Patient by 10-Digit UID
                 </CardTitle>
                 <CardDescription>
@@ -378,14 +376,14 @@ export default function PatientsPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5">
                         {linkRequest.status === "pending" && (
-                          <Clock className="h-4 w-4 animate-pulse text-amber-600" />
+                          <ClockCircleIcon className="h-4 w-4 animate-pulse text-amber-600" />
                         )}
                         {linkRequest.status === "confirmed" && (
-                          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                          <CheckCircleIcon className="h-4 w-4 text-emerald-600" />
                         )}
                         {(linkRequest.status === "rejected" ||
                           linkRequest.status === "expired") && (
-                          <XCircle className="h-4 w-4 text-destructive" />
+                          <CloseCircleIcon className="h-4 w-4 text-destructive" />
                         )}
                         <div>
                           <p className="text-sm font-semibold">
@@ -432,7 +430,7 @@ export default function PatientsPage() {
                   <CardHeader className="flex flex-row items-center justify-between gap-2">
                     <div>
                       <CardTitle className="flex items-center gap-2 text-base">
-                        <FileText className="h-4 w-4 text-primary" />
+                        <FileTextIcon className="h-4 w-4 text-primary" />
                         Patient Medical Reports
                       </CardTitle>
                       <CardDescription>
@@ -448,7 +446,7 @@ export default function PatientsPage() {
                       disabled={loadingReports}
                       onClick={() => void loadReports(linkRequest.patient_id!)}
                     >
-                      <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+                      <RefreshIcon className="mr-1.5 h-3.5 w-3.5" />
                       Refresh
                     </Button>
                   </CardHeader>
@@ -493,7 +491,7 @@ export default function PatientsPage() {
                               "clinical-note.json" && (
                               <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/40 px-3 py-2">
                                 <div className="flex items-center gap-2 text-xs">
-                                  <Paperclip className="h-3.5 w-3.5 text-primary" />
+                                  <PaperclipIcon className="h-3.5 w-3.5 text-primary" />
                                   <span className="font-medium">
                                     {report.original_filename}
                                   </span>
@@ -513,7 +511,7 @@ export default function PatientsPage() {
                                   }
                                   className="h-7 gap-1.5 text-xs"
                                 >
-                                  <Download className="h-3 w-3" />
+                                  <DownloadIcon className="h-3 w-3" />
                                   {downloadingReportId === report.id
                                     ? "Opening..."
                                     : "Download"}
@@ -533,7 +531,7 @@ export default function PatientsPage() {
                 <Card className="lg:col-span-2">
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2 text-base">
-                      <FilePlus2 className="h-4 w-4 text-primary" />
+                      <FileAddIcon className="h-4 w-4 text-primary" />
                       Add Medical Report
                     </CardTitle>
                     <CardDescription>
@@ -635,7 +633,7 @@ export default function PatientsPage() {
                               : "border-muted-foreground/30 hover:border-primary/60 hover:bg-muted/40"
                           )}
                         >
-                          <UploadCloud className="mb-2 h-6 w-6 text-muted-foreground" />
+                          <CloudUploadIcon className="mb-2 h-6 w-6 text-muted-foreground" />
                           <p className="text-xs font-medium">
                             {isDragging
                               ? "Drop PDF or image file here"
@@ -649,7 +647,7 @@ export default function PatientsPage() {
                         {attachedFile && (
                           <div className="flex items-center justify-between gap-2 rounded-md border bg-muted/50 px-3 py-2 text-xs">
                             <div className="flex min-w-0 items-center gap-2">
-                              <Paperclip className="h-3.5 w-3.5 shrink-0 text-primary" />
+                              <PaperclipIcon className="h-3.5 w-3.5 shrink-0 text-primary" />
                               <span className="truncate font-medium">
                                 {attachedFile.name}
                               </span>
@@ -668,7 +666,7 @@ export default function PatientsPage() {
                               }}
                               className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
                             >
-                              <X className="h-3.5 w-3.5" />
+                              <CloseIcon className="h-3.5 w-3.5" />
                             </button>
                           </div>
                         )}
@@ -679,7 +677,7 @@ export default function PatientsPage() {
                         className="w-full gap-2"
                         disabled={savingReport}
                       >
-                        <UserCheck className="h-4 w-4" />
+                        <UserCheckIcon className="h-4 w-4" />
                         {savingReport
                           ? attachedFile
                             ? "Uploading File & Saving..."

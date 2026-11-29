@@ -1,6 +1,9 @@
 "use client";
 
-import { Download, Link2, ShieldCheck, Users } from "lucide-react";
+import { DownloadIcon } from "@solar-icons/react/linear/download";
+import { LinkMinimalistic2Icon } from "@solar-icons/react/linear/link-minimalistic-2";
+import { ShieldCheckIcon } from "@solar-icons/react/linear/shield-check";
+import { UsersGroupRoundedIcon } from "@solar-icons/react/linear/users-group-rounded";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
@@ -175,7 +178,7 @@ export default function PrivacyConsentHistoryPage() {
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
             <div>
               <CardTitle className="flex items-center gap-2 text-base">
-                <Link2 className="h-4 w-4 text-primary" />
+                <LinkMinimalistic2Icon className="h-4 w-4 text-primary" />
                 Need to Link a Patient or Add Medical Reports?
               </CardTitle>
               <CardDescription>
@@ -186,7 +189,7 @@ export default function PrivacyConsentHistoryPage() {
             </div>
             <Link href="/patients">
               <Button className="gap-2">
-                <Users className="h-4 w-4" />
+                <UsersGroupRoundedIcon className="h-4 w-4" />
                 Open Patient Link &amp; Reports
               </Button>
             </Link>
@@ -197,7 +200,7 @@ export default function PrivacyConsentHistoryPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
-                <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                <ShieldCheckIcon className="h-4 w-4 text-emerald-600" />
                 Consents Granted to {activeHospital?.name}
               </CardTitle>
               <CardDescription>
@@ -221,7 +224,7 @@ export default function PrivacyConsentHistoryPage() {
                   className="max-w-md font-mono"
                 />
                 <Button type="submit" disabled={loading}>
-                  <Download className="mr-1.5 h-4 w-4" />
+                  <DownloadIcon className="mr-1.5 h-4 w-4" />
                   {loading ? "Loading..." : "Load Hospital Consents"}
                 </Button>
               </form>
@@ -282,7 +285,7 @@ export default function PrivacyConsentHistoryPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
-                  <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                  <ShieldCheckIcon className="h-4 w-4 text-emerald-600" />
                   Patient Consent History Lookup
                 </CardTitle>
                 <CardDescription>
@@ -302,7 +305,7 @@ export default function PrivacyConsentHistoryPage() {
                     required
                   />
                   <Button type="submit" disabled={loading}>
-                    <Download className="h-4 w-4" />
+                    <DownloadIcon className="h-4 w-4" />
                     {loading ? "Loading..." : "Load Consent History"}
                   </Button>
                 </form>

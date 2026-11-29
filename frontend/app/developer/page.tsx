@@ -1,14 +1,12 @@
 "use client";
 
-import {
-  AlertTriangle,
-  Copy,
-  KeyRound,
-  Plus,
-  RefreshCw,
-  ShieldAlert,
-  Trash2,
-} from "lucide-react";
+import { AddIcon } from "@solar-icons/react/linear/add";
+import { CopyIcon } from "@solar-icons/react/linear/copy";
+import { DangerTriangleIcon } from "@solar-icons/react/linear/danger-triangle";
+import { KeyIcon } from "@solar-icons/react/linear/key";
+import { RefreshIcon } from "@solar-icons/react/linear/refresh";
+import { ShieldWarningIcon } from "@solar-icons/react/linear/shield-warning";
+import { TrashBinTrashIcon } from "@solar-icons/react/linear/trash-bin-trash";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { AppShell } from "@/components/app-shell";
@@ -189,7 +187,7 @@ export default function DeveloperOnboardingPage() {
 
         {!accessToken && (
           <Alert>
-            <ShieldAlert className="h-4 w-4 shrink-0" />
+            <ShieldWarningIcon className="h-4 w-4 shrink-0" />
             <span>
               Sign in via Keycloak SSO (<strong>hospital_admin</strong> role) on{" "}
               <strong>/login</strong> to register, rotate, or revoke external
@@ -200,7 +198,7 @@ export default function DeveloperOnboardingPage() {
 
         {error && (
           <Alert variant="destructive">
-            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <DangerTriangleIcon className="h-4 w-4 shrink-0" />
             <span>{error}</span>
           </Alert>
         )}
@@ -234,7 +232,7 @@ export default function DeveloperOnboardingPage() {
                   variant="outline"
                   onClick={() => void copySecret()}
                 >
-                  <Copy className="h-3.5 w-3.5" />
+                  <CopyIcon className="h-3.5 w-3.5" />
                   {copiedSecret ? "Copied" : "Copy Secret"}
                 </Button>
               </div>
@@ -246,7 +244,7 @@ export default function DeveloperOnboardingPage() {
           <Card className="lg:col-span-5">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
-                <KeyRound className="h-4 w-4 text-emerald-600" />
+                <KeyIcon className="h-4 w-4 text-emerald-600" />
                 Register External HIS App
               </CardTitle>
               <CardDescription>
@@ -298,7 +296,7 @@ export default function DeveloperOnboardingPage() {
                     submitting || !accessToken || selectedScopes.length === 0
                   }
                 >
-                  <Plus className="h-4 w-4" />
+                  <AddIcon className="h-4 w-4" />
                   {submitting ? "Generating Credentials..." : "Generate Client ID & Secret"}
                 </Button>
               </form>
@@ -358,7 +356,7 @@ export default function DeveloperOnboardingPage() {
                           variant="outline"
                           onClick={() => void handleRotate(item.client_id)}
                         >
-                          <RefreshCw className="h-3.5 w-3.5" />
+                          <RefreshIcon className="h-3.5 w-3.5" />
                           Rotate Secret
                         </Button>
                         <Button
@@ -367,7 +365,7 @@ export default function DeveloperOnboardingPage() {
                           variant="destructive"
                           onClick={() => void handleRevoke(item.client_id)}
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <TrashBinTrashIcon className="h-3.5 w-3.5" />
                           Revoke Client
                         </Button>
                       </div>
