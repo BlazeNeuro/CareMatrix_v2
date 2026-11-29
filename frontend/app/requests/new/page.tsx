@@ -17,13 +17,33 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input, Select } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   createRequest,
   type RequestUrgency,
   type ResourceType,
 } from "@/lib/api/client";
 import { useHospitalSession } from "@/lib/hospital-session";
+
+const RESOURCE_TYPE_OPTIONS: { value: ResourceType; label: string }[] = [
+  { value: "medicine", label: "Medicine / Oncology Drug" },
+  { value: "blood", label: "Blood Product" },
+  { value: "bed", label: "ICU / Specialist Bed" },
+  { value: "equipment", label: "Medical Equipment" },
+];
+
+const URGENCY_OPTIONS: { value: RequestUrgency; label: string }[] = [
+  { value: "critical", label: "Critical (10 km start, expands every 2 min)" },
+  { value: "medium", label: "Medium (5 km start, expands every 10 min)" },
+  { value: "low", label: "Low (5 km start, expands every 30 min)" },
+];
 
 export default function NewRequestPage() {
   const router = useRouter();
@@ -127,16 +147,24 @@ export default function NewRequestPage() {
                     Resource Type
                   </label>
                   <Select
-                    id="resource-type"
                     value={resourceType}
-                    onChange={(e) =>
-                      setResourceType(e.target.value as ResourceType)
-                    }
+                    onValueChange={(value) => {
+                      if (value) {
+                        setResourceType(value as ResourceType);
+                      }
+                    }}
+                    items={RESOURCE_TYPE_OPTIONS}
                   >
-                    <option value="medicine">Medicine / Oncology Drug</option>
-                    <option value="blood">Blood Product</option>
-                    <option value="bed">ICU / Specialist Bed</option>
-                    <option value="equipment">Medical Equipment</option>
+                    <SelectTrigger id="resource-type" className="w-full">
+                      <SelectValue placeholder="Select resource type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {RESOURCE_TYPE_OPTIONS.map((opt) => (
+                        <SelectItem key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
                   </Select>
                 </div>
 
@@ -145,21 +173,24 @@ export default function NewRequestPage() {
                     Urgency
                   </label>
                   <Select
-                    id="urgency"
                     value={urgency}
-                    onChange={(e) =>
-                      setUrgency(e.target.value as RequestUrgency)
-                    }
+                    onValueChange={(value) => {
+                      if (value) {
+                        setUrgency(value as RequestUrgency);
+                      }
+                    }}
+                    items={URGENCY_OPTIONS}
                   >
-                    <option value="critical">
-                      Critical (10 km start, expands every 2 min)
-                    </option>
-                    <option value="medium">
-                      Medium (5 km start, expands every 10 min)
-                    </option>
-                    <option value="low">
-                      Low (5 km start, expands every 30 min)
-                    </option>
+                    <SelectTrigger id="urgency" className="w-full">
+                      <SelectValue placeholder="Select urgency" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {URGENCY_OPTIONS.map((opt) => (
+                        <SelectItem key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
                   </Select>
                 </div>
               </div>

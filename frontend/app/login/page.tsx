@@ -19,7 +19,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input, Select } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { devHospitalLogin } from "@/lib/api/client";
 import { startKeycloakPkceLogin } from "@/lib/auth/pkce";
 import { useHospitalSession } from "@/lib/hospital-session";
@@ -178,16 +185,27 @@ export default function LoginPage() {
                   Hospital Node
                 </label>
                 <Select
-                  id="hospital-select"
-                  value={resolvedHospitalId}
-                  onChange={(e) => setSelectedHospitalId(e.target.value)}
-                  required
+                  value={resolvedHospitalId || null}
+                  onValueChange={(value) => {
+                    if (value) {
+                      setSelectedHospitalId(value);
+                    }
+                  }}
+                  items={hospitals.map((hospital) => ({
+                    value: hospital.id,
+                    label: `${hospital.name} (${hospital.registration_no})`,
+                  }))}
                 >
-                  {hospitals.map((hospital) => (
-                    <option key={hospital.id} value={hospital.id}>
-                      {hospital.name} ({hospital.registration_no})
-                    </option>
-                  ))}
+                  <SelectTrigger id="hospital-select" className="w-full">
+                    <SelectValue placeholder="Select a hospital" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {hospitals.map((hospital) => (
+                      <SelectItem key={hospital.id} value={hospital.id}>
+                        {hospital.name} ({hospital.registration_no})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
                 </Select>
               </div>
 

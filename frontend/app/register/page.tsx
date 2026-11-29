@@ -18,6 +18,13 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { registerHospital } from "@/lib/api/client";
 import { useHospitalSession } from "@/lib/hospital-session";
 
@@ -25,13 +32,16 @@ const emptySubscribe = () => () => {};
 
 export default function RegisterHospitalPage() {
   const router = useRouter();
-  const { signInWithToken } = useHospitalSession();
+  const { hospitals, loadingHospitals, signInWithToken } = useHospitalSession();
   const isHydrated = useSyncExternalStore(
     emptySubscribe,
     () => true,
     () => false
   );
 
+  const [selectedDirectoryId, setSelectedDirectoryId] = useState<string | null>(
+    null
+  );
   const [name, setName] = useState("");
   const [registrationNo, setRegistrationNo] = useState("");
   const [adminEmail, setAdminEmail] = useState("");
@@ -41,6 +51,22 @@ export default function RegisterHospitalPage() {
   const [longitude, setLongitude] = useState("77.2090");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  function handleDirectorySelect(hospitalId: string | null) {
+    if (!hospitalId) {
+      return;
+    }
+    setSelectedDirectoryId(hospitalId);
+    const selected = hospitals.find((h) => h.id === hospitalId);
+    if (!selected) {
+      return;
+    }
+    setName(selected.name);
+    setContact(selected.contact);
+    setAddress(selected.address);
+    setLatitude(String(selected.latitude));
+    setLongitude(String(selected.longitude));
+  }
 
   function handleUseCurrentLocation() {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
@@ -118,6 +144,43 @@ export default function RegisterHospitalPage() {
           {error && <Alert variant="destructive">{error}</Alert>}
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="hospital-directory-select"
+                className="text-sm font-medium"
+              >
+                Autofill from Existing Hospital List (Optional)
+              </label>
+              <Select
+                value={selectedDirectoryId}
+                onValueChange={handleDirectorySelect}
+                disabled={loadingHospitals || hospitals.length === 0}
+                items={hospitals.map((hospital) => ({
+                  value: hospital.id,
+                  label: `${hospital.name} (${hospital.registration_no})`,
+                }))}
+              >
+                <SelectTrigger id="hospital-directory-select" className="w-full">
+                  <SelectValue
+                    placeholder={
+                      loadingHospitals
+                        ? "Loading current hospital list..."
+                        : hospitals.length > 0
+                          ? "Select a hospital to autofill name & details"
+                          : "No hospitals in directory yet"
+                    }
+                  />
+                </SelectTrigger>
+                <SelectContent>
+                  {hospitals.map((hospital) => (
+                    <SelectItem key={hospital.id} value={hospital.id}>
+                      {hospital.name} ({hospital.registration_no})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <label htmlFor="hospital-name" className="text-sm font-medium">
@@ -125,11 +188,30 @@ export default function RegisterHospitalPage() {
                 </label>
                 <Input
                   id="hospital-name"
+                  list="hospital-name-options"
                   required
                   placeholder="e.g. City Care Oncology Hospital"
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => {
+                    const nextName = e.target.value;
+                    setName(nextName);
+                    const matched = hospitals.find(
+                      (h) => h.name.toLowerCase() === nextName.trim().toLowerCase()
+                    );
+                    if (matched) {
+                      setSelectedDirectoryId(matched.id);
+                      setContact(matched.contact);
+                      setAddress(matched.address);
+                      setLatitude(String(matched.latitude));
+                      setLongitude(String(matched.longitude));
+                    }
+                  }}
                 />
+                <datalist id="hospital-name-options">
+                  {hospitals.map((hospital) => (
+                    <option key={hospital.id} value={hospital.name} />
+                  ))}
+                </datalist>
               </div>
 
               <div className="space-y-1.5">

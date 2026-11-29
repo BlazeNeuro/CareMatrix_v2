@@ -35,7 +35,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input, Select } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   addLinkedPatientReport,
   createPatientLinkRequest,
@@ -549,20 +556,34 @@ export default function PatientsPage() {
                           FHIR Resource Type
                         </label>
                         <Select
-                          id="report-type"
                           value={resourceType}
-                          onChange={(e) => setResourceType(e.target.value)}
+                          onValueChange={(value) => {
+                            if (value) {
+                              setResourceType(value);
+                            }
+                          }}
+                          items={[
+                            { value: "DiagnosticReport", label: "DiagnosticReport" },
+                            { value: "Observation", label: "Observation" },
+                            { value: "DocumentReference", label: "DocumentReference" },
+                            { value: "MedicationStatement", label: "MedicationStatement" },
+                          ]}
                         >
-                          <option value="DiagnosticReport">
-                            DiagnosticReport
-                          </option>
-                          <option value="Observation">Observation</option>
-                          <option value="DocumentReference">
-                            DocumentReference
-                          </option>
-                          <option value="MedicationStatement">
-                            MedicationStatement
-                          </option>
+                          <SelectTrigger id="report-type" className="w-full">
+                            <SelectValue placeholder="Select FHIR resource type" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="DiagnosticReport">
+                              DiagnosticReport
+                            </SelectItem>
+                            <SelectItem value="Observation">Observation</SelectItem>
+                            <SelectItem value="DocumentReference">
+                              DocumentReference
+                            </SelectItem>
+                            <SelectItem value="MedicationStatement">
+                              MedicationStatement
+                            </SelectItem>
+                          </SelectContent>
                         </Select>
                       </div>
 

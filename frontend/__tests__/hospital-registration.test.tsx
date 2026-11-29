@@ -8,6 +8,7 @@ import * as apiClient from "@/lib/api/client";
 const mockPush = vi.fn();
 const mockSignInWithToken = vi.fn();
 let mockAccessToken: string | null = null;
+let mockHospitals: apiClient.Hospital[] = [];
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/requests/new",
@@ -16,7 +17,7 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/lib/hospital-session", () => ({
   useHospitalSession: () => ({
-    hospitals: [],
+    hospitals: mockHospitals,
     activeHospital: mockAccessToken
       ? {
           id: "hosp-reg-1",
@@ -51,6 +52,7 @@ describe("Hospital registration-first request flow", () => {
     mockPush.mockReset();
     mockSignInWithToken.mockReset();
     mockAccessToken = null;
+    mockHospitals = [];
   });
 
   it("requires hospital registration or sign-in before raising a request", () => {
@@ -106,5 +108,41 @@ describe("Hospital registration-first request flow", () => {
       expect(mockSignInWithToken).toHaveBeenCalledWith("header.payload.sig");
       expect(mockPush).toHaveBeenCalledWith("/requests/new");
     });
+  });
+
+  it("autofills hospital name and details from the current hospital list dropdown", async () => {
+    mockHospitals = [
+      {
+        id: "hosp-dir-1",
+        name: "AIIMS Delhi Trauma & Oncology Wing (Demo)",
+        registration_no: "DL-AIIMS-001",
+        address: "Ansari Nagar East, New Delhi",
+        verified: true,
+        contact: "+91-11-26588500",
+        latitude: 28.5672,
+        longitude: 77.21,
+        created_at: "2026-11-28T00:00:00Z",
+      },
+    ];
+
+    render(<RegisterHospitalPage />);
+
+    const trigger = screen.getByLabelText(/Autofill from Existing Hospital List/i);
+    fireEvent.click(trigger);
+
+    const option = await screen.findByText(
+      /AIIMS Delhi Trauma & Oncology Wing \(Demo\) \(DL-AIIMS-001\)/i
+    );
+    fireEvent.click(option);
+
+    expect(screen.getByLabelText(/Hospital Name/i)).toHaveValue(
+      "AIIMS Delhi Trauma & Oncology Wing (Demo)"
+    );
+    expect(screen.getByLabelText(/Emergency Contact/i)).toHaveValue(
+      "+91-11-26588500"
+    );
+    expect(screen.getByLabelText(/Hospital Address/i)).toHaveValue(
+      "Ansari Nagar East, New Delhi"
+    );
   });
 });

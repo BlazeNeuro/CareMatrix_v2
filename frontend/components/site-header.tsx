@@ -9,7 +9,6 @@ import { VolumeLoudIcon } from "@solar-icons/react/linear/volume-loud"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Select } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { useHospitalSession } from "@/lib/hospital-session"
@@ -52,9 +51,6 @@ export function SiteHeader({
   wsStatus?: "connected" | "connecting" | "disconnected"
 }) {
   const {
-    hospitals,
-    activeHospital,
-    setActiveHospitalId,
     staffEmail,
     soundEnabled,
     setSoundEnabled,
@@ -109,21 +105,6 @@ export function SiteHeader({
                   ? "Connecting"
                   : "WS Offline"}
             </Badge>
-          )}
-
-          {hospitals.length > 0 && (
-            <Select
-              aria-label="Active hospital"
-              value={activeHospital?.id ?? ""}
-              onChange={(e) => setActiveHospitalId(e.target.value)}
-              className="h-8 w-36 sm:w-56 text-xs"
-            >
-              {hospitals.map((h) => (
-                <option key={h.id} value={h.id}>
-                  {h.name}
-                </option>
-              ))}
-            </Select>
           )}
 
           <Button

@@ -14,7 +14,14 @@ import {
 import { Alert, Skeleton } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input, Select } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   fetchRequests,
   type RequestStatus,
@@ -23,6 +30,75 @@ import {
   type ResourceType,
 } from "@/lib/api/client";
 import { useHospitalSession } from "@/lib/hospital-session";
+
+interface FilterOption {
+  value: string;
+  label: string;
+}
+
+const SCOPE_OPTIONS: FilterOption[] = [
+  { value: "all", label: "All Hospitals" },
+  { value: "mine", label: "Raised by My Hospital" },
+  { value: "incoming", label: "Incoming from Others" },
+];
+
+const STATUS_OPTIONS: FilterOption[] = [
+  { value: "all", label: "All Statuses" },
+  { value: "open", label: "Open" },
+  { value: "accepted", label: "Accepted" },
+  { value: "closed", label: "Closed" },
+  { value: "expired", label: "Expired" },
+];
+
+const URGENCY_OPTIONS: FilterOption[] = [
+  { value: "all", label: "All Urgencies" },
+  { value: "critical", label: "Critical" },
+  { value: "medium", label: "Medium" },
+  { value: "low", label: "Low" },
+];
+
+const RESOURCE_OPTIONS: FilterOption[] = [
+  { value: "all", label: "All Resource Types" },
+  { value: "medicine", label: "Medicine" },
+  { value: "blood", label: "Blood" },
+  { value: "bed", label: "ICU / Bed" },
+  { value: "equipment", label: "Equipment" },
+];
+
+function HistoryFilterSelect({
+  ariaLabel,
+  value,
+  options,
+  onChange,
+}: {
+  ariaLabel: string;
+  value: string;
+  options: FilterOption[];
+  onChange: (value: string) => void;
+}) {
+  return (
+    <Select
+      value={value}
+      onValueChange={(next) => {
+        if (next) {
+          onChange(next);
+        }
+      }}
+      items={options}
+    >
+      <SelectTrigger aria-label={ariaLabel} className="w-full">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((opt) => (
+          <SelectItem key={opt.value} value={opt.value}>
+            {opt.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
 
 export default function HistoryPage() {
   const { activeHospital } = useHospitalSession();
@@ -114,62 +190,45 @@ export default function HistoryPage() {
               />
             </div>
 
-            <Select
-              aria-label="Scope filter"
+            <HistoryFilterSelect
+              ariaLabel="Scope filter"
               value={scope}
-              onChange={(e) => {
+              options={SCOPE_OPTIONS}
+              onChange={(val) => {
                 setLoading(true);
-                setScope(e.target.value as "all" | "mine" | "incoming");
+                setScope(val as "all" | "mine" | "incoming");
               }}
-            >
-              <option value="all">All Hospitals</option>
-              <option value="mine">Raised by My Hospital</option>
-              <option value="incoming">Incoming from Others</option>
-            </Select>
+            />
 
-            <Select
-              aria-label="Status filter"
-              value={statusFilter}
-              onChange={(e) => {
+            <HistoryFilterSelect
+              ariaLabel="Status filter"
+              value={statusFilter || "all"}
+              options={STATUS_OPTIONS}
+              onChange={(val) => {
                 setLoading(true);
-                setStatusFilter(e.target.value as "" | RequestStatus);
+                setStatusFilter(val === "all" ? "" : (val as RequestStatus));
               }}
-            >
-              <option value="">All Statuses</option>
-              <option value="open">Open</option>
-              <option value="accepted">Accepted</option>
-              <option value="closed">Closed</option>
-              <option value="expired">Expired</option>
-            </Select>
+            />
 
-            <Select
-              aria-label="Urgency filter"
-              value={urgencyFilter}
-              onChange={(e) => {
+            <HistoryFilterSelect
+              ariaLabel="Urgency filter"
+              value={urgencyFilter || "all"}
+              options={URGENCY_OPTIONS}
+              onChange={(val) => {
                 setLoading(true);
-                setUrgencyFilter(e.target.value as "" | RequestUrgency);
+                setUrgencyFilter(val === "all" ? "" : (val as RequestUrgency));
               }}
-            >
-              <option value="">All Urgencies</option>
-              <option value="critical">Critical</option>
-              <option value="medium">Medium</option>
-              <option value="low">Low</option>
-            </Select>
+            />
 
-            <Select
-              aria-label="Resource type filter"
-              value={resourceFilter}
-              onChange={(e) => {
+            <HistoryFilterSelect
+              ariaLabel="Resource type filter"
+              value={resourceFilter || "all"}
+              options={RESOURCE_OPTIONS}
+              onChange={(val) => {
                 setLoading(true);
-                setResourceFilter(e.target.value as "" | ResourceType);
+                setResourceFilter(val === "all" ? "" : (val as ResourceType));
               }}
-            >
-              <option value="">All Resource Types</option>
-              <option value="medicine">Medicine</option>
-              <option value="blood">Blood</option>
-              <option value="bed">ICU / Bed</option>
-              <option value="equipment">Equipment</option>
-            </Select>
+            />
           </CardContent>
         </Card>
 
