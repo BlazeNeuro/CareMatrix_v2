@@ -1,6 +1,6 @@
-# CareMatrix_v2 — MediLink Inter-Hospital Network
+# CareMatrix — Hospital Network
 
-**MediLink** is a consent-first, India-resident (`ap-south-1`) platform connecting hospitals during urgent resource shortages (medicines, ICU beds, blood, and critical equipment) with progressive geospatial ring broadcasting, HL7 FHIR R4 encrypted medical reports, ABDM Sandbox integration, OAuth 2.0 / SMART on FHIR access control, and a gas-free Hyperledger Besu audit layer.
+**CareMatrix** is a consent-first, India-resident (`ap-south-1`) platform connecting hospitals during urgent resource shortages (medicines, ICU beds, blood, and critical equipment) with progressive geospatial ring broadcasting, HL7 FHIR R4 encrypted medical reports, ABDM Sandbox integration, OAuth 2.0 / SMART on FHIR access control, and a gas-free Hyperledger Besu audit layer.
 
 ---
 
