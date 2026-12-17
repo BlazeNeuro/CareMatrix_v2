@@ -1,7 +1,7 @@
 """PatientLinkRequest ORM model for hospital-to-patient 10-digit UID confirmation."""
 
 from datetime import UTC, datetime
-from enum import Enum
+from enum import StrEnum
 from uuid import UUID, uuid4
 
 from sqlalchemy import DateTime, ForeignKey, String
@@ -12,7 +12,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database import Base
 
 
-class LinkRequestStatus(str, Enum):
+class LinkRequestStatus(StrEnum):
     """Lifecycle states of a hospital link request sent to a patient's mobile app."""
 
     PENDING = "pending"

@@ -1,7 +1,7 @@
 """Inter-hospital Request ORM model without patient identity fields."""
 
 from datetime import UTC, datetime
-from enum import Enum
+from enum import StrEnum
 from uuid import UUID, uuid4
 
 from sqlalchemy import CheckConstraint, DateTime, Float, ForeignKey, Integer, String
@@ -12,7 +12,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database import Base
 
 
-class ResourceType(str, Enum):
+class ResourceType(StrEnum):
     """Supported medical resource categories for inter-hospital requests."""
 
     MEDICINE = "medicine"
@@ -21,7 +21,7 @@ class ResourceType(str, Enum):
     EQUIPMENT = "equipment"
 
 
-class RequestUrgency(str, Enum):
+class RequestUrgency(StrEnum):
     """Urgency tiers governing broadcast priority and radius expansion."""
 
     LOW = "low"
@@ -29,7 +29,7 @@ class RequestUrgency(str, Enum):
     CRITICAL = "critical"
 
 
-class RequestStatus(str, Enum):
+class RequestStatus(StrEnum):
     """Lifecycle states of an inter-hospital resource request."""
 
     OPEN = "open"

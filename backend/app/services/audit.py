@@ -1,6 +1,6 @@
 """Audit event helper recording non-PHI state transitions and queueing Besu sync."""
 
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 from uuid import UUID
 
@@ -15,7 +15,7 @@ from app.models.audit_event import AuditEvent
 logger = get_logger(__name__)
 
 
-class AuditEventType(str, Enum):
+class AuditEventType(StrEnum):
     """Canonical Phase 2 request lifecycle audit event types."""
 
     RAISED = "raised"

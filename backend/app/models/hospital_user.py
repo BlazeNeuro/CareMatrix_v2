@@ -1,6 +1,6 @@
 """HospitalUser ORM model linking hospital staff/admins to Keycloak subjects."""
 
-from enum import Enum
+from enum import StrEnum
 from uuid import UUID, uuid4
 
 from sqlalchemy import Enum as SAEnum
@@ -11,7 +11,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database import Base
 
 
-class HospitalUserRole(str, Enum):
+class HospitalUserRole(StrEnum):
     """Roles for authenticated hospital personnel."""
 
     ADMIN = "admin"

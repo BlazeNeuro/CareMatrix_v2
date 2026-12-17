@@ -1,9 +1,9 @@
 """SMART on FHIR scope catalog and hierarchical wildcard evaluator."""
 
-from enum import Enum
+from enum import StrEnum
 
 
-class SmartScope(str, Enum):
+class SmartScope(StrEnum):
     """Canonical SMART on FHIR scopes enforced across MediLink endpoints."""
 
     PATIENT_PATIENT_READ = "patient/Patient.read"

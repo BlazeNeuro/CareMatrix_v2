@@ -7,7 +7,7 @@ import secrets
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
-from enum import Enum
+from enum import StrEnum
 from pathlib import Path
 from threading import Lock
 from typing import Annotated, Any
@@ -33,7 +33,7 @@ from app.services.audit import record_audit_event
 _bearer_scheme = HTTPBearer(auto_error=False)
 
 
-class UserRole(str, Enum):
+class UserRole(StrEnum):
     """Canonical roles across Keycloak 'hospitals' and 'patients' realms."""
 
     HOSPITAL_ADMIN = "hospital_admin"

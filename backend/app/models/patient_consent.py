@@ -1,7 +1,7 @@
 """PatientConsent and PatientRequestChoice ORM models for DPDP Act 2023."""
 
 from datetime import UTC, datetime
-from enum import Enum
+from enum import StrEnum
 from uuid import UUID, uuid4
 
 from sqlalchemy import DateTime, ForeignKey, String
@@ -12,7 +12,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database import Base
 
 
-class ConsentStatus(str, Enum):
+class ConsentStatus(StrEnum):
     """Lifecycle states of a patient's DPDP consent grant."""
 
     GRANTED = "granted"
