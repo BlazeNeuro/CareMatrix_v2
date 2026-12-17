@@ -40,15 +40,24 @@ export interface LiveAlertMessage {
   event_type: string;
   request_id: string;
   hospital_id: string;
+  hospital_name?: string | null;
   resource_type: ResourceType;
   resource_name: string;
   quantity: number;
   urgency: RequestUrgency;
+  status?: RequestStatus;
   current_radius_km: number;
-  message: string;
+  created_at?: string;
+  expires_at?: string;
+  message?: string;
   timestamp: string;
   extra?: {
     distance_km?: number;
+    requester_hospital_id?: string;
+    requester_hospital_name?: string;
+    hospital_latitude?: number;
+    hospital_longitude?: number;
+    expires_at?: string;
     responding_hospital_id?: string;
     eta_minutes?: number;
   };

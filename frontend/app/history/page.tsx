@@ -29,6 +29,7 @@ import {
   type RequestUrgency,
   type ResourceType,
 } from "@/lib/api/client";
+import { useHospitalWebSocket } from "@/hooks/use-hospital-websocket";
 import { useHospitalSession } from "@/lib/hospital-session";
 
 interface FilterOption {
@@ -101,7 +102,7 @@ function HistoryFilterSelect({
 }
 
 export default function HistoryPage() {
-  const { activeHospital } = useHospitalSession();
+  const { activeHospital, accessToken } = useHospitalSession();
 
   const [requests, setRequests] = useState<RequestSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -152,6 +153,17 @@ export default function HistoryPage() {
     };
   }, [fetchHistoryData]);
 
+  const handleLiveMessage = useCallback(() => {
+    void fetchHistoryData();
+  }, [fetchHistoryData]);
+
+  const wsStatus = useHospitalWebSocket({
+    hospitalId: activeHospital?.id,
+    accessToken,
+    onMessage: handleLiveMessage,
+    onReconnect: handleLiveMessage,
+  });
+
   const filteredRequests = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) {
@@ -165,7 +177,7 @@ export default function HistoryPage() {
   }, [requests, searchQuery]);
 
   return (
-    <AppShell>
+    <AppShell wsStatus={accessToken ? wsStatus : undefined}>
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Request History</h1>

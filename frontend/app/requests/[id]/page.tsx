@@ -33,15 +33,17 @@ import {
   closeRequest,
   fetchRequestDetail,
   respondToRequest,
+  type LiveAlertMessage,
   type RequestDetail,
   type ResponseStatus,
 } from "@/lib/api/client";
+import { useHospitalWebSocket } from "@/hooks/use-hospital-websocket";
 import { useHospitalSession } from "@/lib/hospital-session";
 
 function RequestDetailContent() {
   const params = useParams<{ id: string }>();
   const requestId = params.id;
-  const { activeHospital } = useHospitalSession();
+  const { activeHospital, accessToken } = useHospitalSession();
 
   const [detail, setDetail] = useState<RequestDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -92,6 +94,28 @@ function RequestDetailContent() {
     }, 5000);
     return () => window.clearInterval(timer);
   }, [requestId, detail?.status, fetchDetailData]);
+
+  const handleWsMessage = useCallback(
+    (alert: LiveAlertMessage) => {
+      if (requestId && alert.request_id === requestId) {
+        void fetchDetailData(requestId);
+      }
+    },
+    [requestId, fetchDetailData]
+  );
+
+  const handleWsReconnect = useCallback(() => {
+    if (requestId) {
+      void fetchDetailData(requestId);
+    }
+  }, [requestId, fetchDetailData]);
+
+  useHospitalWebSocket({
+    hospitalId: activeHospital?.id,
+    accessToken,
+    onMessage: handleWsMessage,
+    onReconnect: handleWsReconnect,
+  });
 
   async function handleCloseRequest() {
     if (!detail || !activeHospital) {

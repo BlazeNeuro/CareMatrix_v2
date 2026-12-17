@@ -29,7 +29,11 @@ from app.schemas.request import (
 )
 from app.services.audit import AuditEventType, record_audit_event
 from app.services.hospital_geo import NearbyHospitalResult, find_hospitals_within_km
-from app.services.notifications import NotificationDispatcher, NotificationPayload
+from app.services.notifications import (
+    FeedEventPayload,
+    NotificationDispatcher,
+    NotificationPayload,
+)
 from app.services.radius import (
     get_next_radius_km,
     get_starting_radius_km,
@@ -179,15 +183,48 @@ async def _filter_and_record_new_notifications(
     return newly_notified
 
 
+def _build_feed_event(
+    event_type: str,
+    request: Request,
+    *,
+    hospital_name: str | None = None,
+    extra: dict[str, object] | None = None,
+) -> FeedEventPayload:
+    """Build a non-PHI live-feed sync event from a Request ORM row."""
+    return FeedEventPayload(
+        event_type=event_type,
+        request_id=request.id,
+        hospital_id=request.hospital_id,
+        hospital_name=hospital_name,
+        resource_type=request.resource_type.value,
+        resource_name=request.resource_name,
+        quantity=request.quantity,
+        urgency=request.urgency.value,
+        status=request.status.value,
+        current_radius_km=request.current_radius_km,
+        created_at=request.created_at,
+        expires_at=request.expires_at,
+        extra=extra or {},
+    )
+
+
 async def _dispatch_ring_alerts(
     dispatcher: NotificationDispatcher,
     *,
     request: Request,
     targets: list[NearbyHospitalResult],
     event_type: str,
+    requester_hospital: Hospital | None = None,
 ) -> None:
     """Dispatch non-PHI alerts to each newly discovered hospital in a ring."""
     for target in targets:
+        extra: dict[str, object] = {
+            "distance_km": target.distance_km,
+            "requester_hospital_id": str(request.hospital_id),
+            "expires_at": request.expires_at.isoformat(),
+        }
+        if requester_hospital is not None:
+            extra["requester_hospital_name"] = requester_hospital.name
         payload = NotificationPayload(
             event_type=event_type,
             request_id=request.id,
@@ -202,7 +239,7 @@ async def _dispatch_ring_alerts(
                 f"{request.quantity}x {request.resource_name} "
                 f"({target.distance_km} km away)."
             ),
-            extra={"distance_km": target.distance_km},
+            extra=extra,
         )
         try:
             await dispatcher.dispatch_hospital_alert(
@@ -298,6 +335,19 @@ async def raise_request(
         request=req,
         targets=newly_notified,
         event_type="request_alert",
+        requester_hospital=requester,
+    )
+    await dispatcher.broadcast_feed_event(
+        _build_feed_event(
+            "feed_request_created",
+            req,
+            hospital_name=requester.name,
+            extra={
+                "hospital_latitude": req_lat,
+                "hospital_longitude": req_lon,
+            },
+        ),
+        exclude_hospital_ids={requester.id, *(t.hospital.id for t in newly_notified)},
     )
 
     scheduler.schedule_expansion(
@@ -390,6 +440,10 @@ async def process_radius_expansion_step(
                 ),
             ),
         )
+        await dispatcher.broadcast_feed_event(
+            _build_feed_event("feed_request_expired", req, hospital_name=requester.name),
+            exclude_hospital_ids={requester.id},
+        )
         logger.info(
             "request_expired_at_max_radius",
             request_id=str(req.id),
@@ -445,6 +499,20 @@ async def process_radius_expansion_step(
         request=req,
         targets=newly_notified,
         event_type="request_alert",
+        requester_hospital=requester,
+    )
+    notified_ids = set(
+        (
+            await session.scalars(
+                select(RequestNotification.hospital_id).where(
+                    RequestNotification.request_id == req.id
+                )
+            )
+        ).all()
+    )
+    await dispatcher.broadcast_feed_event(
+        _build_feed_event("feed_request_updated", req, hospital_name=requester.name),
+        exclude_hospital_ids={requester.id, *notified_ids},
     )
 
     scheduler.schedule_expansion(
@@ -580,6 +648,14 @@ async def respond_to_request(
                         ),
                     ),
                 )
+            await dispatcher.broadcast_feed_event(
+                _build_feed_event(
+                    "feed_request_updated",
+                    req,
+                    hospital_name=requester.name if requester is not None else None,
+                ),
+                exclude_hospital_ids={req.hospital_id},
+            )
             return existing_response
 
         if req.status == RequestStatus.ACCEPTED and payload.status == ResponseStatus.ACCEPTED:
@@ -655,6 +731,18 @@ async def respond_to_request(
                     },
                 ),
             )
+        await dispatcher.broadcast_feed_event(
+            _build_feed_event(
+                "feed_request_updated",
+                req,
+                hospital_name=requester.name if requester is not None else None,
+                extra={
+                    "responding_hospital_id": str(responder.id),
+                    "eta_minutes": response_row.eta_minutes,
+                },
+            ),
+            exclude_hospital_ids={req.hospital_id},
+        )
     else:
         await record_audit_event(
             session,
@@ -683,6 +771,7 @@ async def close_request(
     *,
     request_id: UUID,
     payload: CloseRequestPayload,
+    dispatcher: NotificationDispatcher | None = None,
 ) -> Request:
     """Close an open or accepted request on behalf of the requesting hospital."""
     req = (
@@ -709,5 +798,10 @@ async def close_request(
     )
     await session.commit()
     await session.refresh(req)
+    if dispatcher is not None:
+        await dispatcher.broadcast_feed_event(
+            _build_feed_event("feed_request_closed", req),
+            exclude_hospital_ids={payload.hospital_id},
+        )
     logger.info("request_closed", request_id=str(req.id))
     return req

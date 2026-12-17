@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import DashboardPage from "@/app/dashboard/page";
@@ -43,6 +43,7 @@ vi.mock("@/lib/hospital-session", () => ({
     loadingHospitals: false,
     hospitalsError: null,
     staffEmail: "doctor@aiims.in",
+    accessToken: "mock-jwt-token",
     soundEnabled: true,
     setActiveHospitalId: vi.fn(),
     setSoundEnabled: vi.fn(),
@@ -54,6 +55,7 @@ vi.mock("@/lib/hospital-session", () => ({
 
 class MockWebSocket {
   static OPEN = 1;
+  static instances: MockWebSocket[] = [];
   readyState = 1;
   onopen: (() => void) | null = null;
   onmessage: ((ev: { data: string }) => void) | null = null;
@@ -61,11 +63,16 @@ class MockWebSocket {
   onerror: (() => void) | null = null;
   send = vi.fn();
   close = vi.fn();
+
+  constructor() {
+    MockWebSocket.instances.push(this);
+  }
 }
 
 describe("Hospital Dashboard UI components and flows", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    MockWebSocket.instances = [];
     vi.stubGlobal("WebSocket", MockWebSocket);
   });
 
@@ -172,7 +179,7 @@ describe("Hospital Dashboard UI components and flows", () => {
     fireEvent.click(screen.getByRole("button", { name: /Accept/i }));
 
     // Optimistic state shows immediately before API resolves
-    expect(await screen.findByText(/ACCEPTED/i)).toBeInTheDocument();
+    expect((await screen.findAllByText(/ACCEPTED/i)).length).toBeGreaterThan(0);
 
     // Simulate 409 conflict rollback
     rejectRespond(new apiClient.ApiError(409, "Already accepted by another hospital"));
@@ -285,5 +292,47 @@ describe("Hospital Dashboard UI components and flows", () => {
         note: "Restocking tomorrow",
       });
     });
+  });
+
+  it("renders newly raised requests in real time via feed_request_created without refresh", async () => {
+    const fetchSpy = vi
+      .spyOn(apiClient, "fetchRequests")
+      .mockResolvedValue([]);
+
+    render(<DashboardPage />);
+
+    await screen.findByText("No active incoming requests right now");
+    const callsBeforeWs = fetchSpy.mock.calls.length;
+
+    const ws = MockWebSocket.instances[0];
+    expect(ws).toBeDefined();
+    act(() => {
+      ws.onopen?.();
+      ws.onmessage?.({
+        data: JSON.stringify({
+          event_type: "feed_request_created",
+          request_id: "req-live-1",
+          hospital_id: "hosp-9",
+          hospital_name: "Medanta Gurugram",
+          resource_type: "medicine",
+          resource_name: "Amphotericin B 50mg",
+          quantity: 6,
+          urgency: "medium",
+          status: "open",
+          current_radius_km: 5,
+          created_at: "2026-12-17T03:00:00Z",
+          expires_at: "2026-12-17T06:00:00Z",
+          timestamp: "2026-12-17T03:00:00Z",
+          extra: {
+            hospital_latitude: 28.4395,
+            hospital_longitude: 77.0406,
+          },
+        }),
+      });
+    });
+
+    await screen.findByText("6x Amphotericin B 50mg");
+    expect(screen.getByText(/From Medanta Gurugram/i)).toBeInTheDocument();
+    expect(fetchSpy).toHaveBeenCalledTimes(callsBeforeWs);
   });
 });

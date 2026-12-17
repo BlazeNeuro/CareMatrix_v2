@@ -378,6 +378,7 @@ async def close_request_endpoint(
     request_id: UUID,
     payload: CloseRequestPayload,
     db: Annotated[AsyncSession, Depends(get_db)],
+    dispatcher: Annotated[NotificationDispatcher, Depends(get_dispatcher)],
     user: Annotated[
         AuthenticatedUser,
         Depends(
@@ -394,7 +395,12 @@ async def close_request_endpoint(
     """Close an open or accepted request on behalf of the requesting hospital."""
     _enforce_hospital_ownership(user, payload.hospital_id)
     try:
-        req = await close_request(db, request_id=request_id, payload=payload)
+        req = await close_request(
+            db,
+            request_id=request_id,
+            payload=payload,
+            dispatcher=dispatcher,
+        )
     except DomainError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
     return RequestOut.model_validate(req)

@@ -18,6 +18,13 @@ from app.core.logging import get_logger
 logger = get_logger(__name__)
 
 HOSPITAL_ALERT_CHANNEL_PREFIX = "medilink:hospital:alerts:"
+FEED_EVENTS_CHANNEL = "medilink:feed:events"
+_WORKER_ID = uuid4().hex
+
+
+def get_worker_id() -> str:
+    """Return process-unique identifier used to deduplicate Redis Pub/Sub relays."""
+    return _WORKER_ID
 
 
 def hospital_alert_channel(hospital_id: UUID) -> str:
@@ -37,6 +44,25 @@ class NotificationPayload(BaseModel):
     urgency: str
     current_radius_km: float
     message: str
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    extra: dict[str, Any] = Field(default_factory=dict)
+
+
+class FeedEventPayload(BaseModel):
+    """Non-PHI live-feed synchronization event broadcast to connected hospitals."""
+
+    event_type: str
+    request_id: UUID
+    hospital_id: UUID
+    hospital_name: str | None = None
+    resource_type: str
+    resource_name: str
+    quantity: int
+    urgency: str
+    status: str
+    current_radius_km: float
+    created_at: datetime
+    expires_at: datetime
     timestamp: datetime = Field(default_factory=lambda: datetime.now(UTC))
     extra: dict[str, Any] = Field(default_factory=dict)
 
@@ -219,6 +245,48 @@ class WebSocketConnectionManager:
 
         return delivered
 
+    async def broadcast_to_all(
+        self,
+        payload: dict[str, Any],
+        *,
+        exclude_hospital_ids: set[UUID] | None = None,
+    ) -> int:
+        """Send JSON payload to all open hospital WebSockets except excluded IDs."""
+        excluded = exclude_hospital_ids or set()
+        async with self._lock:
+            targets = [
+                (hosp_id, list(sockets))
+                for hosp_id, sockets in self._connections.items()
+                if hosp_id not in excluded and sockets
+            ]
+
+        delivered = 0
+        stale_by_hospital: dict[UUID, list[WebSocket]] = defaultdict(list)
+        for hosp_id, sockets in targets:
+            for ws in sockets:
+                try:
+                    await ws.send_json(payload)
+                    delivered += 1
+                except Exception as exc:  # pragma: no cover - defensive socket cleanup
+                    logger.warning(
+                        "hospital_ws_broadcast_failed",
+                        hospital_id=str(hosp_id),
+                        error=str(exc),
+                    )
+                    stale_by_hospital[hosp_id].append(ws)
+
+        if stale_by_hospital:
+            async with self._lock:
+                for hosp_id, stale in stale_by_hospital.items():
+                    active = self._connections.get(hosp_id)
+                    if active is not None:
+                        for ws in stale:
+                            active.discard(ws)
+                        if not active:
+                            del self._connections[hosp_id]
+
+        return delivered
+
 
 @dataclass
 class DispatchResult:
@@ -247,25 +315,57 @@ class NotificationDispatcher:
         self.sms_provider = sms_provider
         self.redis_url = redis_url
 
-    async def _publish_to_redis(self, hospital_id: UUID, serialized: dict[str, Any]) -> None:
-        """Publish alert to Redis Pub/Sub so cross-process workers reach WS clients."""
+    async def _publish_redis_message(
+        self,
+        channel: str,
+        serialized: dict[str, Any],
+        *,
+        exclude_hospital_ids: set[UUID] | None = None,
+    ) -> None:
+        """Publish a worker-tagged payload to Redis Pub/Sub for cross-process WS relay."""
         if not self.redis_url:
             return
+        envelope = {
+            **serialized,
+            "_origin_worker_id": _WORKER_ID,
+        }
+        if exclude_hospital_ids:
+            envelope["_exclude_hospital_ids"] = [str(hid) for hid in exclude_hospital_ids]
         try:
             client = Redis.from_url(self.redis_url, socket_connect_timeout=2)
             try:
-                await client.publish(
-                    hospital_alert_channel(hospital_id),
-                    json.dumps(serialized),
-                )
+                await client.publish(channel, json.dumps(envelope))
             finally:
                 await client.aclose()
         except RedisError as exc:
             logger.warning(
                 "redis_alert_publish_failed",
-                hospital_id=str(hospital_id),
+                channel=channel,
                 error=str(exc),
             )
+
+    async def _publish_to_redis(self, hospital_id: UUID, serialized: dict[str, Any]) -> None:
+        """Publish alert to Redis Pub/Sub so cross-process workers reach WS clients."""
+        await self._publish_redis_message(hospital_alert_channel(hospital_id), serialized)
+
+    async def broadcast_feed_event(
+        self,
+        payload: FeedEventPayload,
+        *,
+        exclude_hospital_ids: set[UUID] | None = None,
+    ) -> int:
+        """Broadcast a non-PHI live-feed sync event to all connected hospital dashboards."""
+        serialized = payload.model_dump(mode="json")
+        delivered = await self.ws_manager.broadcast_to_all(
+            serialized,
+            exclude_hospital_ids=exclude_hospital_ids,
+        )
+        await self._publish_redis_message(
+            FEED_EVENTS_CHANNEL,
+            serialized,
+            exclude_hospital_ids=exclude_hospital_ids,
+        )
+        return delivered
 
     async def dispatch_hospital_alert(
         self,

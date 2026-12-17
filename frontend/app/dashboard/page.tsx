@@ -43,14 +43,33 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   fetchRequests,
-  getWsBaseUrl,
   respondToRequest,
   type LiveAlertMessage,
   type RequestSummary,
   type ResponseStatus,
 } from "@/lib/api/client"
+import { useHospitalWebSocket } from "@/hooks/use-hospital-websocket"
 import { playCriticalAlertSound } from "@/lib/critical-alert"
 import { useHospitalSession } from "@/lib/hospital-session"
+
+function calculateDistanceKm(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number
+): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180
+  const earthRadiusKm = 6371
+  const dLat = toRad(lat2 - lat1)
+  const dLon = toRad(lon2 - lon1)
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) *
+      Math.cos(toRad(lat2)) *
+      Math.sin(dLon / 2) ** 2
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+  return Math.round(earthRadiusKm * c * 100) / 100
+}
 
 interface FeedItem extends RequestSummary {
   optimisticDecision?: ResponseStatus
@@ -75,9 +94,6 @@ export default function DashboardPage() {
   const [items, setItems] = useState<FeedItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [wsStatus, setWsStatus] = useState<
-    "connected" | "connecting" | "disconnected"
-  >("disconnected")
   const [etaByRequest, setEtaByRequest] = useState<Record<string, string>>({})
   const [noteByRequest, setNoteByRequest] = useState<Record<string, string>>({})
   const [editingByRequest, setEditingByRequest] = useState<
@@ -130,133 +146,153 @@ export default function DashboardPage() {
     await fetchFeedData(activeHospital.id)
   }, [activeHospital, fetchFeedData])
 
+  const activeHospitalId = activeHospital?.id ?? null
+
   useEffect(() => {
-    if (!activeHospital || !hasSession) {
+    if (!activeHospitalId || !hasSession) {
       return
     }
     let active = true
     async function loadInitial() {
-      if (active && activeHospital) {
-        await fetchFeedData(activeHospital.id)
+      if (active && activeHospitalId) {
+        await fetchFeedData(activeHospitalId)
       }
     }
     void loadInitial()
     return () => {
       active = false
     }
-  }, [activeHospital, hasSession, fetchFeedData])
+  }, [activeHospitalId, hasSession, fetchFeedData])
 
-  // WebSocket live feed subscription per active hospital
-  useEffect(() => {
-    if (!activeHospital || !accessToken) {
-      return
-    }
-    const hospitalId = activeHospital.id
-
-    let closedByUser = false
-    let ws: WebSocket | null = null
-    let heartbeatTimer: number | null = null
-    let reconnectTimer: number | null = null
-
-    function connect() {
-      if (closedByUser) {
+  const handleLiveMessage = useCallback(
+    (alert: LiveAlertMessage) => {
+      if (!activeHospital) {
         return
       }
-      setWsStatus("connecting")
-      const tokenQuery = accessToken
-        ? `?token=${encodeURIComponent(accessToken)}`
-        : ""
-      const url = `${getWsBaseUrl()}/ws/hospitals/${hospitalId}${tokenQuery}`
-      ws = new WebSocket(url)
+      const hospitalId = activeHospital.id
 
-      ws.onopen = () => {
-        setWsStatus("connected")
-        heartbeatTimer = window.setInterval(() => {
-          if (ws?.readyState === WebSocket.OPEN) {
-            ws.send("ping")
-          }
-        }, 25000)
-      }
-
-      ws.onmessage = (event) => {
-        if (event.data === "pong") {
+      if (
+        alert.event_type === "request_alert" ||
+        alert.event_type === "feed_request_created"
+      ) {
+        const requesterHospitalId =
+          alert.extra?.requester_hospital_id ?? alert.hospital_id
+        if (requesterHospitalId === hospitalId) {
           return
         }
-        try {
-          const alert = JSON.parse(String(event.data)) as LiveAlertMessage
-          if (alert.event_type === "request_alert") {
-            setItems((prev) => {
-              const incomingItem: FeedItem = {
-                id: alert.request_id,
-                hospital_id: alert.hospital_id,
-                hospital_name: "Nearby Verified Hospital",
-                resource_type: alert.resource_type,
-                resource_name: alert.resource_name,
-                quantity: alert.quantity,
-                urgency: alert.urgency,
-                status: "open",
-                current_radius_km: alert.current_radius_km,
-                created_at: alert.timestamp,
-                expires_at: alert.timestamp,
-                distance_km: alert.extra?.distance_km ?? null,
-                response_count: 0,
-              }
-              const withoutDup = prev.filter(
-                (item) => item.id !== alert.request_id
-              )
-              return [incomingItem, ...withoutDup]
-            })
 
-            if (alert.urgency === "critical") {
-              setBannerDismissed(false)
-              setBannerMessage(alert.message)
-              if (soundEnabledRef.current) {
-                void playCriticalAlertSound()
-              }
-            }
-          } else if (
-            alert.event_type === "request_accepted" ||
-            alert.event_type === "request_reopened" ||
-            alert.event_type === "request_expired"
-          ) {
-            void fetchFeedData(hospitalId)
+        const resolvedDistanceKm =
+          typeof alert.extra?.distance_km === "number"
+            ? alert.extra.distance_km
+            : typeof alert.extra?.hospital_latitude === "number" &&
+                typeof alert.extra?.hospital_longitude === "number"
+              ? calculateDistanceKm(
+                  activeHospital.latitude,
+                  activeHospital.longitude,
+                  alert.extra.hospital_latitude,
+                  alert.extra.hospital_longitude
+                )
+              : null
+
+        const resolvedHospitalName =
+          alert.extra?.requester_hospital_name ??
+          alert.hospital_name ??
+          "Nearby Verified Hospital"
+
+        setItems((prev) => {
+          const existing = prev.find((item) => item.id === alert.request_id)
+          const incomingItem: FeedItem = {
+            id: alert.request_id,
+            hospital_id: requesterHospitalId,
+            hospital_name: resolvedHospitalName,
+            resource_type: alert.resource_type,
+            resource_name: alert.resource_name,
+            quantity: alert.quantity,
+            urgency: alert.urgency,
+            status: alert.status ?? "open",
+            current_radius_km: alert.current_radius_km,
+            created_at: alert.created_at ?? alert.timestamp,
+            expires_at:
+              alert.extra?.expires_at ?? alert.expires_at ?? alert.timestamp,
+            distance_km: existing?.distance_km ?? resolvedDistanceKm,
+            response_count: existing?.response_count ?? 0,
+            my_response_status: existing?.my_response_status,
+            my_eta_minutes: existing?.my_eta_minutes,
+            my_response_note: existing?.my_response_note,
+            optimisticDecision: existing?.optimisticDecision,
+            optimisticEta: existing?.optimisticEta,
+            optimisticNote: existing?.optimisticNote,
           }
-        } catch {
-          // Ignore malformed non-JSON frames
+          const withoutDup = prev.filter(
+            (item) => item.id !== alert.request_id
+          )
+          return [incomingItem, ...withoutDup]
+        })
+
+        if (
+          alert.event_type === "request_alert" &&
+          alert.urgency === "critical"
+        ) {
+          setBannerDismissed(false)
+          setBannerMessage(
+            alert.message ??
+              `Urgent CRITICAL request for ${alert.quantity}x ${alert.resource_name}.`
+          )
+          if (soundEnabledRef.current) {
+            void playCriticalAlertSound()
+          }
         }
+        return
       }
 
-      ws.onclose = () => {
-        setWsStatus("disconnected")
-        if (heartbeatTimer !== null) {
-          window.clearInterval(heartbeatTimer)
-          heartbeatTimer = null
+      if (
+        alert.event_type === "feed_request_updated" ||
+        alert.event_type === "feed_request_closed" ||
+        alert.event_type === "feed_request_expired" ||
+        alert.event_type === "request_accepted" ||
+        alert.event_type === "request_reopened" ||
+        alert.event_type === "request_expired"
+      ) {
+        if (
+          alert.event_type === "feed_request_closed" ||
+          alert.event_type === "feed_request_expired" ||
+          alert.event_type === "request_expired" ||
+          (alert.status && alert.status !== "open")
+        ) {
+          setItems((prev) =>
+            prev.filter((item) => item.id !== alert.request_id)
+          )
+        } else {
+          setItems((prev) =>
+            prev.map((item) =>
+              item.id === alert.request_id
+                ? {
+                    ...item,
+                    current_radius_km: alert.current_radius_km,
+                    status: alert.status ?? item.status,
+                  }
+                : item
+            )
+          )
         }
-        if (!closedByUser) {
-          reconnectTimer = window.setTimeout(connect, 4000)
-        }
+        void fetchFeedData(hospitalId)
       }
+    },
+    [activeHospital, fetchFeedData]
+  )
 
-      ws.onerror = () => {
-        setWsStatus("disconnected")
-      }
+  const handleWsReconnect = useCallback(() => {
+    if (activeHospital) {
+      void fetchFeedData(activeHospital.id)
     }
+  }, [activeHospital, fetchFeedData])
 
-    connect()
-
-    return () => {
-      closedByUser = true
-      if (heartbeatTimer !== null) {
-        window.clearInterval(heartbeatTimer)
-      }
-      if (reconnectTimer !== null) {
-        window.clearTimeout(reconnectTimer)
-      }
-      if (ws) {
-        ws.close()
-      }
-    }
-  }, [activeHospital, accessToken, fetchFeedData])
+  const wsStatus = useHospitalWebSocket({
+    hospitalId: activeHospital?.id,
+    accessToken,
+    onMessage: handleLiveMessage,
+    onReconnect: handleWsReconnect,
+  })
 
   async function handleRespond(requestId: string, status: ResponseStatus) {
     if (!activeHospital) {

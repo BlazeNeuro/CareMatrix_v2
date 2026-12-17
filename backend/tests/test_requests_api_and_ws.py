@@ -246,3 +246,72 @@ def test_celery_scheduler_dispatches_expected_task_signature(monkeypatch) -> Non
         "args": [str(req_id), 10.0],
         "countdown": 120,
     }
+
+
+async def test_ws_manager_broadcast_feed_event_excludes_specified_hospitals() -> None:
+    """Verify feed-wide WS broadcasts reach outer hospitals while respecting exclusions."""
+    from datetime import UTC, datetime
+
+    from app.services.notifications import (
+        FeedEventPayload,
+        NotificationDispatcher,
+        StubFCMProvider,
+        StubMSG91Provider,
+        WebSocketConnectionManager,
+    )
+
+    class RecordingSocket:
+        def __init__(self) -> None:
+            self.messages: list[dict] = []
+
+        async def accept(self) -> None:
+            return None
+
+        async def send_json(self, payload: dict) -> None:
+            self.messages.append(payload)
+
+    manager = WebSocketConnectionManager()
+    requester_id = uuid4()
+    ring1_id = uuid4()
+    outer_id = uuid4()
+
+    requester_ws = RecordingSocket()
+    ring1_ws = RecordingSocket()
+    outer_ws = RecordingSocket()
+
+    await manager.connect(requester_id, requester_ws)
+    await manager.connect(ring1_id, ring1_ws)
+    await manager.connect(outer_id, outer_ws)
+
+    dispatcher = NotificationDispatcher(
+        ws_manager=manager,
+        push_provider=StubFCMProvider(),
+        sms_provider=StubMSG91Provider(),
+        redis_url=None,
+    )
+
+    now = datetime.now(UTC)
+    delivered = await dispatcher.broadcast_feed_event(
+        FeedEventPayload(
+            event_type="feed_request_created",
+            request_id=uuid4(),
+            hospital_id=requester_id,
+            hospital_name="AIIMS Delhi",
+            resource_type="blood",
+            resource_name="O-Negative RBC",
+            quantity=2,
+            urgency="medium",
+            status="open",
+            current_radius_km=5.0,
+            created_at=now,
+            expires_at=now,
+        ),
+        exclude_hospital_ids={requester_id, ring1_id},
+    )
+
+    assert delivered == 1
+    assert requester_ws.messages == []
+    assert ring1_ws.messages == []
+    assert len(outer_ws.messages) == 1
+    assert outer_ws.messages[0]["event_type"] == "feed_request_created"
+    assert outer_ws.messages[0]["hospital_name"] == "AIIMS Delhi"
