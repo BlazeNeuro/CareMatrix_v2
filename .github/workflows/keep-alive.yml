@@ -3,20 +3,16 @@ name: Keep Render Server Alive
 on:
   schedule:
     # Render free web services spin down after 15 minutes of inactivity.
-    # Use a staggered 5-minute schedule off :00/:10/:30 boundaries to reduce
-    # GitHub Actions cron queue delays and absorb occasional dropped runs.
-    - cron: "3,8,13,18,23,28,33,38,43,48,53,58 * * * *"
+    # GitHub Actions' minimum supported cron interval is every 5 minutes.
+    - cron: "*/5 * * * *"
   push:
     branches: [main]
     paths:
       - ".github/workflows/keep-alive.yml"
   workflow_dispatch:
 
-permissions: {}
-
-concurrency:
-  group: render-keep-alive
-  cancel-in-progress: true
+permissions:
+  contents: read
 
 jobs:
   ping:
@@ -35,11 +31,11 @@ jobs:
             --retry 3 \
             --retry-delay 10 \
             --retry-all-errors \
-            "${TARGET_URL}")
+            "${TARGET_URL}" || true)
           echo "HTTP Status: ${status_code}"
-          cat /tmp/health.json || true
+          cat /tmp/health.json 2>/dev/null || true
           echo ""
-          if [ "${status_code}" -ne 200 ]; then
+          if [ "${status_code}" != "200" ]; then
             echo "Health check returned non-200 status (${status_code})."
             exit 1
           fi
