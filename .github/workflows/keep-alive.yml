@@ -3,8 +3,13 @@ name: Keep Render Server Alive
 on:
   schedule:
     # Render free web services spin down after 15 minutes of inactivity.
-    # Pinging every 10 minutes keeps the service warm while allowing for cron jitter.
-    - cron: "*/10 * * * *"
+    # Use a staggered 5-minute schedule off :00/:10/:30 boundaries to reduce
+    # GitHub Actions cron queue delays and absorb occasional dropped runs.
+    - cron: "3,8,13,18,23,28,33,38,43,48,53,58 * * * *"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/keep-alive.yml"
   workflow_dispatch:
 
 permissions: {}
