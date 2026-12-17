@@ -8,7 +8,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
   backend-test-and-scan:
@@ -99,21 +98,3 @@ jobs:
           npm test
           npm run build
           npm audit --audit-level=high || true
-
-  deploy-aws-ap-south-1:
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    needs: [backend-test-and-scan, contracts-test, frontend-test-build]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Configure AWS Credentials (Mumbai ap-south-1)
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
-          aws-region: ap-south-1
-      - name: Build, Push ECR Image & Roll ECS Service
-        run: |
-          aws ecr get-login-password --region ap-south-1 | docker login --username AWS --password-stdin "${{ secrets.ECR_REGISTRY }}"
-          docker build -t "${{ secrets.ECR_REGISTRY }}/medilink-api:${{ github.sha }}" ./backend
-          docker push "${{ secrets.ECR_REGISTRY }}/medilink-api:${{ github.sha }}"
-          aws ecs update-service --cluster medilink-production-cluster --service medilink-production-api --force-new-deployment --region ap-south-1
